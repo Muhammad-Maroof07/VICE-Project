@@ -409,7 +409,7 @@ void player_move_x(char** lvl, float& player_x, const float player_y, const floa
 }
 
 // keyboard controls:
-// Left/Right = move, Space = jump, Down = duck (slower walk),
+// Left/Right = move, Space = jump, Down = duck (and run while crouching),
 // Up/Down on a ladder = climb, Space or Left/Right = leave the ladder
 void player_input(char** lvl, float& player_x, float& player_y, float& velocityY, const bool onGround, bool& facingRight, bool& ducking, bool& climbing, int& Pheight, const int Pwidth, const int stand_height, const int duck_height, const float speed, const float jump_speed, const float climb_speed, const int screen_width, const int cell_size, const int height, const int width)
 {
@@ -506,11 +506,8 @@ void player_input(char** lvl, float& player_x, float& player_y, float& velocityY
 	}
 
 	// ---- walking ----
+	// the player can run while crouching: the speed is the same as when standing
 	float current_speed = speed;
-	if (ducking)
-	{
-		current_speed = speed / 2;
-	}
 
 	float dx = 0;
 	if (left)
@@ -805,12 +802,12 @@ bool rects_overlap(const float ax, const float ay, const float aw, const float a
 }
 
 // creates the enemies of a level. returns how many were created.
-// level 1: 4 crawlers, 5 jumpers, 6 insects
+// level 1: 4 crawlers, 5 jumpers, 6 insects (they appear one after the other, every 2 seconds)
 // level 2: 10 leopards, 4 shooters, 8 tribal warriors
 // level 3: 10 fish, 8 tribal warriors, 10 leopards, 7 insects, 5 jumpers
 // crawlers, jumpers, leopards and tribal warriors are put on a random girder, insects fly at a random height,
 // shooters and fish have fixed places.
-int spawn_enemies(const int level, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], int en_dir[], int en_health[], bool en_alive[], bool en_ground[], int en_timer[], long long& seed, const int max_enemies, const int total_screens, const int screen_width, char** temp_lvl, const int height, const int width, const int cell_size)
+int spawn_enemies(const int level, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], int en_dir[], int en_health[], bool en_alive[], bool en_ground[], int en_timer[], int en_wait[], long long& seed, const int max_enemies, const int total_screens, const int screen_width, char** temp_lvl, const int height, const int width, const int cell_size)
 {
 	int count[7] = { 0, 0, 0, 0, 0, 0, 0 };
 	if (level == 1)
@@ -854,6 +851,7 @@ int spawn_enemies(const int level, int en_type[], int en_screen[], float en_x[],
 		en_health[i] = 10;
 		en_ground[i] = true;
 		en_timer[i] = 0;
+		en_wait[i] = 0;
 	}
 
 	int n = 0;
@@ -887,13 +885,18 @@ int spawn_enemies(const int level, int en_type[], int en_screen[], float en_x[],
 				en_dir[i] = -1;
 			}
 			en_timer[i] = 40 + random_number(seed, 40);
+			if (type == 1)
+			{
+				// a jumper keeps bouncing: it only rests a short time between jumps
+				en_timer[i] = 10 + random_number(seed, 20);
+			}
 
 			if (type == 2)
 			{
-				// flying insect: random screen and x; en_vy keeps its base height, en_timer is its bobbing phase
+				// flying insect: random screen and x; en_vy keeps its base height (500-599, so about half of them swoop low enough to be hit by a standing whip strike or a magnum shot), en_timer is its bobbing phase
 				en_screen[i] = random_number(seed, total_screens);
 				en_x[i] = 200 + random_number(seed, screen_width - 400);
-				en_vy[i] = 380 + random_number(seed, 180);
+				en_vy[i] = 500 + random_number(seed, 100);
 				en_y[i] = en_vy[i];
 				en_timer[i] = random_number(seed, 90);
 				en_ground[i] = false;
@@ -965,6 +968,17 @@ int spawn_enemies(const int level, int en_type[], int en_screen[], float en_x[],
 					en_y[i] = 11 * cell_size - h;
 				}
 			}
+		}
+	}
+
+	// level 1: the enemies appear one after the other, in their order (4 crawlers, 5 jumpers, 6 insects),
+	// one every 2 seconds, each at its random place
+	if (level == 1)
+	{
+		for (int i = 0; i < n; i += 1)
+		{
+			en_alive[i] = false;
+			en_wait[i] = 1 + i * 120;
 		}
 	}
 
@@ -1136,7 +1150,7 @@ void update_enemies(char** lvl, const int current_screen, const float player_x, 
 					en_vx[i] = en_dir[i] * 3.5;
 					en_vy[i] = -13;
 					en_ground[i] = false;
-					en_timer[i] = 40 + random_number(seed, 40);
+					en_timer[i] = 20 + random_number(seed, 25);
 				}
 			}
 		}
@@ -1156,7 +1170,7 @@ void update_enemies(char** lvl, const int current_screen, const float player_x, 
 			}
 
 			en_timer[i] += 1;
-			en_y[i] = en_vy[i] + 40 * sin(en_timer[i] * 6.2832 / 90);
+			en_y[i] = en_vy[i] + 60 * sin(en_timer[i] * 6.2832 / 90);
 		}
 		else if (type == 3)
 		{
@@ -1311,6 +1325,27 @@ int touching_damage(const int current_screen, int en_type[], int en_screen[], fl
 		}
 	}
 	return worst;
+}
+
+// the index of a living enemy on the current screen that overlaps the rectangle, or -1 if there is none
+// (when several touch, the one that does the most damage)
+int touching_index(const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], bool en_alive[], const int max_enemies, const float rx, const float ry, const float rw, const float rh)
+{
+	int found = -1;
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		if (en_alive[i] && en_screen[i] == current_screen)
+		{
+			if (rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
+			{
+				if (found < 0 || enemy_damage(en_type[i]) > enemy_damage(en_type[found]))
+				{
+					found = i;
+				}
+			}
+		}
+	}
+	return found;
 }
 
 void draw_enemies(RenderWindow& window, Sprite enemySprite[], const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_dir[], bool en_alive[], const int max_enemies)
@@ -2442,6 +2477,8 @@ int main()
 	bool double_jump_on = false;
 	bool used_double = false;
 	bool jump_prev = false;
+	float jump_energy = 100;
+	float jump_cost = 0;
 	bool swinging = false;
 	float swing_anchor_x = 0;
 	float swing_base_y = 0;
@@ -2526,6 +2563,7 @@ int main()
 	bool en_alive[max_enemies];
 	bool en_ground[max_enemies];
 	int en_timer[max_enemies];
+	int en_wait[max_enemies];
 	bool was_alive[max_enemies];
 	int en_total = 0;
 
@@ -2701,7 +2739,7 @@ int main()
 			current_screen = 0;
 			bgSprite.setTexture(bgTexture[level - 1]);
 
-			en_total = spawn_enemies(level, en_type, en_screen, en_x, en_y, en_vx, en_vy, en_dir, en_health, en_alive, en_ground, en_timer, seed, max_enemies, total_screens, screen_x, temp_lvl, height, width, cell_size);
+			en_total = spawn_enemies(level, en_type, en_screen, en_x, en_y, en_vx, en_vy, en_dir, en_health, en_alive, en_ground, en_timer, en_wait, seed, max_enemies, total_screens, screen_x, temp_lvl, height, width, cell_size);
 			for (int i = 0; i < max_enemies; i += 1)
 			{
 				was_alive[i] = en_alive[i];
@@ -2727,6 +2765,8 @@ int main()
 			shield_timer = 0;
 			double_jump_on = false;
 			used_double = false;
+			jump_energy = 100;
+			jump_cost = 0;
 
 			player_x = 100;
 			player_y = 500;
@@ -2749,6 +2789,20 @@ int main()
 
 		level_frames += 1;
 		anim_counter += 1;
+
+		// level 1: the enemies appear one after the other (see spawn_enemies)
+		for (int i = 0; i < en_total; i += 1)
+		{
+			if (en_wait[i] > 0)
+			{
+				en_wait[i] -= 1;
+				if (en_wait[i] == 0)
+				{
+					en_alive[i] = true;
+					was_alive[i] = true;
+				}
+			}
+		}
 
 		// remember where the player was, to know if he moved this frame
 		float old_x = player_x;
@@ -2776,10 +2830,26 @@ int main()
 		{
 			used_double = false;
 		}
-		if (jump_now && !jump_prev && !was_ground && !onGround && !climbing && !swinging && double_jump_on && !used_double)
+		// the energy needed for a double jump starts at 0 and grows by 20 with every double jump (at most 100);
+		// it slowly goes down again, and the player's energy slowly comes back
+		if (jump_energy < 100)
+		{
+			jump_energy += 0.4;
+		}
+		if (jump_cost > 0)
+		{
+			jump_cost -= 0.05;
+		}
+		if (jump_now && !jump_prev && !was_ground && !onGround && !climbing && !swinging && double_jump_on && !used_double && jump_energy >= jump_cost)
 		{
 			velocityY = jump_speed;
 			used_double = true;
+			jump_energy -= jump_cost;
+			jump_cost += 20;
+			if (jump_cost > 100)
+			{
+				jump_cost = 100;
+			}
 		}
 		jump_prev = jump_now;
 
@@ -2904,7 +2974,12 @@ int main()
 		}
 		else
 		{
-			int hit = touching_damage(current_screen, en_type, en_screen, en_x, en_y, en_alive, max_enemies, player_x, player_y, PlayerWidth, PlayerHeight);
+			int who = touching_index(current_screen, en_type, en_screen, en_x, en_y, en_alive, max_enemies, player_x, player_y, PlayerWidth, PlayerHeight);
+			int hit = 0;
+			if (who >= 0)
+			{
+				hit = enemy_damage(en_type[who]);
+			}
 			for (int i = 0; i < max_shots; i += 1)
 			{
 				if (shot_active[i])
@@ -2930,6 +3005,23 @@ int main()
 			{
 				health -= reduced_damage(hit, shield_timer);
 				hurt_timer = 60;
+
+				// a blue jumper's body slam knocks the player back, maybe into a pit
+				if (who >= 0 && en_type[who] == 1)
+				{
+					float push = 90;
+					if (player_x + PlayerWidth / 2 < en_x[who] + enemy_width(1) / 2)
+					{
+						push = -90;
+					}
+					for (int k = 0; k < 9; k += 1)
+					{
+						player_move_x(lvl, player_x, player_y, push / 9, screen_x, cell_size, height, width, PlayerHeight, PlayerWidth);
+					}
+					velocityY = -6;
+					climbing = false;
+					swinging = false;
+				}
 			}
 		}
 
@@ -3128,7 +3220,7 @@ int main()
 		int defeated = 0;
 		for (int i = 0; i < en_total; i += 1)
 		{
-			if (!en_alive[i])
+			if (!en_alive[i] && en_wait[i] == 0)
 			{
 				defeated += 1;
 			}
