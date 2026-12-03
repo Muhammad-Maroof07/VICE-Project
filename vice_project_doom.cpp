@@ -9,9 +9,6 @@
 using namespace sf;
 using namespace std;
 
-int screen_x = 1136;
-int screen_y = 896;
-
 // ---------------------------------------------------------------
 // LEVEL
 // '#' = solid block, 'H' = ladder, ' ' = empty
@@ -2378,9 +2375,10 @@ void draw_player(RenderWindow& window, Sprite part[], const float player_x, cons
 // ---------------------------------------------------------------
 int main()
 {
+	const int screen_x = 1136;
+	const int screen_y = 896;
 	RenderWindow window(VideoMode(screen_x, screen_y), "VICE: Project Doom", Style::Resize);
-	window.setVerticalSyncEnabled(true);
-	window.setFramerateLimit(60);
+	Clock frame_clock;
 
 	// level specifics
 	const int cell_size = 64;
@@ -2682,14 +2680,23 @@ int main()
 	enter_screen(lvl, crumble, vine, level, current_screen, height, width);
 
 	Event ev;
+	bool window_open = true;
 	// main loop
-	while (window.isOpen())
+	while (window_open)
 	{
+		// 60 FPS cap using allowed Clock functions
+		if (frame_clock.getElapsedTime().asSeconds() < 1.0f / 60.0f)
+		{
+			continue;
+		}
+		frame_clock.restart();
+
 		while (window.pollEvent(ev))
 		{
 			if (ev.type == Event::Closed)
 			{
 				window.close();
+				window_open = false;
 			}
 		}
 
@@ -2697,6 +2704,12 @@ int main()
 		if (Keyboard::isKeyPressed(Keyboard::Escape))
 		{
 			window.close();
+			window_open = false;
+		}
+
+		if (!window_open)
+		{
+			break;
 		}
 
 		// the end screens: R starts a new game
@@ -3230,7 +3243,7 @@ int main()
 	}
 
 	// stopping music and deleting the arrays
-	lvlMusic.stop();
+	lvlMusic.setVolume(0);
 	for (int i = 0; i < height; i++)
 	{
 		delete[] lvl[i];
