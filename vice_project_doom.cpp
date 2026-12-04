@@ -419,13 +419,14 @@ void player_input(char** lvl, float& player_x, float& player_y, float& velocityY
 	float center_x = player_x + Pwidth / 2;
 
 	// ---- start climbing ----
+	// (Down together with Left/Right does not start a climb, so the player can crouch-run over a ladder cell)
 	if (!climbing && !ducking)
 	{
 		bool ladder_mid = is_ladder(lvl, center_x, player_y + Pheight / 2, height, width, cell_size);
 		bool ladder_feet = is_ladder(lvl, center_x, player_y + Pheight - 1, height, width, cell_size);
 		bool ladder_below = is_ladder(lvl, center_x, player_y + Pheight + 1, height, width, cell_size);
 
-		if ((up && (ladder_mid || ladder_feet)) || (down && ladder_below))
+		if ((up && (ladder_mid || ladder_feet)) || (down && ladder_below && !left && !right))
 		{
 			climbing = true;
 			velocityY = 0;
@@ -1288,6 +1289,56 @@ bool hit_enemies(const int current_screen, int en_type[], int en_screen[], float
 	return hit;
 }
 
+// the whip damages every enemy it touches, but each enemy only once per swing (whip_hit remembers who was hit)
+bool whip_hit_enemies(const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], bool whip_hit[], const int max_enemies, const float rx, const float ry, const float rw, const float rh, const int damage, int& score)
+{
+	bool hit = false;
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		if (en_alive[i] && en_screen[i] == current_screen && !whip_hit[i])
+		{
+			if (rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
+			{
+				hit = true;
+				whip_hit[i] = true;
+				en_health[i] -= damage;
+				if (en_health[i] <= 0)
+				{
+					en_alive[i] = false;
+					score += enemy_points(en_type[i]);
+				}
+			}
+		}
+	}
+	return hit;
+}
+
+// a magnum bullet hits the first enemy it touches and stops there.
+// the brief says crawlers and blue jumpers only die to the whip and grenades, so the bullet does no damage to them.
+bool bullet_hit_enemies(const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], const int max_enemies, const float rx, const float ry, const float rw, const float rh, const int damage, int& score)
+{
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		if (en_alive[i] && en_screen[i] == current_screen)
+		{
+			if (rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
+			{
+				if (en_type[i] != 0 && en_type[i] != 1)
+				{
+					en_health[i] -= damage;
+					if (en_health[i] <= 0)
+					{
+						en_alive[i] = false;
+						score += enemy_points(en_type[i]);
+					}
+				}
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 // true if a living enemy on the current screen overlaps the rectangle
 bool touching_enemy(const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], bool en_alive[], const int max_enemies, const float rx, const float ry, const float rw, const float rh)
 {
@@ -2106,10 +2157,14 @@ void update_pickups(const int current_screen, const float player_x, const float 
 			}
 			else if (kind == 1)
 			{
-				health += 30;
-				if (health > max_health)
+				// +30 health (extra health from a saved life above the maximum is left alone)
+				if (health < max_health)
 				{
-					health = max_health;
+					health += 30;
+					if (health > max_health)
+					{
+						health = max_health;
+					}
 				}
 			}
 			else if (kind == 2)
@@ -2129,6 +2184,10 @@ void update_pickups(const int current_screen, const float player_x, const float 
 				// health regeneration: +100 health, the part that does not fit is saved for the next life,
 				// and damage is reduced by 75% for 4 seconds
 				int room = max_health - health;
+				if (room < 0)
+				{
+					room = 0;
+				}
 				int heal = 100;
 				if (heal > room)
 				{
@@ -2377,8 +2436,9 @@ int main()
 {
 	const int screen_x = 1136;
 	const int screen_y = 896;
-	RenderWindow window(VideoMode(screen_x, screen_y), "VICE: Project Doom", Style::Resize);
-	Clock frame_clock;
+	RenderWindow window(VideoMode(screen_x, screen_y), "VICE: Project Doom");
+	window.setVerticalSyncEnabled(true);
+	window.setFramerateLimit(60);
 
 	// level specifics
 	const int cell_size = 64;
@@ -2563,6 +2623,12 @@ int main()
 	int en_timer[max_enemies];
 	int en_wait[max_enemies];
 	bool was_alive[max_enemies];
+	// which enemies the current whip swing has already hit (each enemy is hit once per swing)
+	bool whip_hit[max_enemies];
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		whip_hit[i] = false;
+	}
 	int en_total = 0;
 
 	// shots of the enemies
@@ -2595,6 +2661,9 @@ int main()
 	// 0 = playing, 1 = game over, 2 = you win
 	int game_state = 0;
 	bool new_level = true;
+	// respawn = the level is started again after a death; level_start_score = the score when the level began
+	bool respawn = false;
+	int level_start_score = 0;
 
 	Texture enemyTexture[7];
 	Sprite enemySprite[7];
@@ -2680,23 +2749,14 @@ int main()
 	enter_screen(lvl, crumble, vine, level, current_screen, height, width);
 
 	Event ev;
-	bool window_open = true;
 	// main loop
-	while (window_open)
+	while (window.isOpen())
 	{
-		// 60 FPS cap using allowed Clock functions
-		if (frame_clock.getElapsedTime().asSeconds() < 1.0f / 60.0f)
-		{
-			continue;
-		}
-		frame_clock.restart();
-
 		while (window.pollEvent(ev))
 		{
 			if (ev.type == Event::Closed)
 			{
 				window.close();
-				window_open = false;
 			}
 		}
 
@@ -2704,10 +2764,9 @@ int main()
 		if (Keyboard::isKeyPressed(Keyboard::Escape))
 		{
 			window.close();
-			window_open = false;
 		}
 
-		if (!window_open)
+		if (!window.isOpen())
 		{
 			break;
 		}
@@ -2724,6 +2783,7 @@ int main()
 				extra_hp = 0;
 				game_state = 0;
 				new_level = true;
+				respawn = false;
 			}
 
 			window.clear();
@@ -2732,7 +2792,7 @@ int main()
 			continue;
 		}
 
-		// a new level starts: build everything that belongs to it
+		// a new level starts (or the level starts again after a death): build everything that belongs to it
 		if (new_level)
 		{
 			new_level = false;
@@ -2756,6 +2816,7 @@ int main()
 			for (int i = 0; i < max_enemies; i += 1)
 			{
 				was_alive[i] = en_alive[i];
+				whip_hit[i] = false;
 			}
 
 			clear_shots(shot_active, max_shots);
@@ -2780,6 +2841,7 @@ int main()
 			used_double = false;
 			jump_energy = 100;
 			jump_cost = 0;
+			whip_timer = 0;
 
 			player_x = 100;
 			player_y = 500;
@@ -2792,6 +2854,17 @@ int main()
 			safe_y = 608;
 			safe_screen = 0;
 			hurt_timer = 0;
+			if (respawn)
+			{
+				// 60 frames of protection after dying; points won in the failed attempt are lost
+				hurt_timer = 60;
+				score = level_start_score;
+				respawn = false;
+			}
+			else
+			{
+				level_start_score = score;
+			}
 
 			time_left = 300;
 			time_frames = 0;
@@ -2942,6 +3015,7 @@ int main()
 		}
 
 		// the weapons damage the enemies (the damage boost doubles the magnum)
+		// a bullet stops at the first enemy it touches; crawlers and blue jumpers are immune to it
 		int bullet_damage = 10;
 		if (boost_timer > 0)
 		{
@@ -2949,20 +3023,29 @@ int main()
 		}
 		for (int i = 0; i < max_bullets; i += 1)
 		{
-			if (bullet_active[i] && hit_enemies(current_screen, en_type, en_screen, en_x, en_y, en_health, en_alive, max_enemies, bullet_x[i], bullet_y[i], 16, 8, bullet_damage, score))
+			if (bullet_active[i] && bullet_hit_enemies(current_screen, en_type, en_screen, en_x, en_y, en_health, en_alive, max_enemies, bullet_x[i], bullet_y[i], 16, 8, bullet_damage, score))
 			{
 				bullet_active[i] = false;
 			}
 		}
 
-		if (whip_timer > 0)
+		// the whip hits every enemy in front of the player once per swing
+		if (whip_timer == 0)
+		{
+			// no swing: forget who was hit
+			for (int i = 0; i < max_enemies; i += 1)
+			{
+				whip_hit[i] = false;
+			}
+		}
+		else
 		{
 			float whip_x = player_x - 64;
 			if (facingRight)
 			{
 				whip_x = player_x + PlayerWidth;
 			}
-			hit_enemies(current_screen, en_type, en_screen, en_x, en_y, en_health, en_alive, max_enemies, whip_x, player_y + 40, 64, 16, 10, score);
+			whip_hit_enemies(current_screen, en_type, en_screen, en_x, en_y, en_health, en_alive, whip_hit, max_enemies, whip_x, player_y + 40, 64, 16, 10, score);
 		}
 
 		// a crawler that was killed (not lost in a pit) may drop ammo or a damage boost
@@ -3082,7 +3165,7 @@ int main()
 			health = 0;
 		}
 
-		// dying: the third death is game over, otherwise start the level again
+		// dying: the third death is game over, otherwise the level starts again
 		if (health <= 0)
 		{
 			deaths += 1;
@@ -3095,27 +3178,14 @@ int main()
 				// health saved by the regeneration power-up is added to the next life
 				health = max_health + extra_hp;
 				extra_hp = 0;
-				time_left = 300;
-				time_frames = 0;
-				player_x = 100;
-				player_y = 500;
-				velocityY = 0;
-				climbing = false;
-				swinging = false;
-				ducking = false;
-				PlayerHeight = StandHeight;
-				current_screen = 0;
-				safe_x = 100;
-				safe_y = 608;
-				safe_screen = 0;
-				hurt_timer = 60;
-				enter_screen(lvl, crumble, vine, level, current_screen, height, width);
-				clear_shots(shot_active, max_shots);
+				// the level starts again: enemies, pickups, ammo, TIME and the speed-bonus clock are reset by the new_level code
+				respawn = true;
+				new_level = true;
 			}
 		}
 
 		// reaching the exit finishes the level: bonuses, then the next level or the win screen
-		if (game_state == 0 && touching_exit(lvl, player_x, player_y, PlayerWidth, PlayerHeight, height, width, cell_size))
+		if (game_state == 0 && !respawn && touching_exit(lvl, player_x, player_y, PlayerWidth, PlayerHeight, height, width, cell_size))
 		{
 			if (level == 1)
 			{
@@ -3160,7 +3230,7 @@ int main()
 				new_level = true;
 			}
 		}
-		else if (game_state == 0 && check_screen_change(player_x, current_screen, total_screens, screen_x, PlayerWidth))
+		else if (game_state == 0 && !respawn && check_screen_change(player_x, current_screen, total_screens, screen_x, PlayerWidth))
 		{
 			// switch screen when the player walks off an edge
 			enter_screen(lvl, crumble, vine, level, current_screen, height, width);
@@ -3243,7 +3313,7 @@ int main()
 	}
 
 	// stopping music and deleting the arrays
-	lvlMusic.setVolume(0);
+	lvlMusic.stop();
 	for (int i = 0; i < height; i++)
 	{
 		delete[] lvl[i];
