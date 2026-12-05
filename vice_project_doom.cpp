@@ -2317,116 +2317,97 @@ bool check_screen_change(float& player_x, int& current_screen, const int total_s
 }
 
 // ---------------------------------------------------------------
-// PLAYER BODY PARTS
-// Quinn is drawn from 5 sprites that share one image, Data/player_parts.png:
-// part 0 = back arm, 1 = legs, 2 = torso, 3 = head, 4 = front arm.
-// Every frame is chosen with setTextureRect, so real sprite pieces can be used later
-// by changing only the rectangles. The body box is 18 x 32 pixels, drawn at scale 3.
+// PLAYER ANIMATION
+// Quinn is drawn from one picture, Data/player_sheet.png, and every pose is chosen with setTextureRect.
+// Row 1 (y 0, cells 18 x 32): 0 idle, 1-6 run cycle.
+// Row 2 (y 32, cells 18 x 32): 0 jump up, 1 falling, 2-3 climbing, 4 hurt, 5 whip wind-up, 6 arm out (whip lash or shot), 7 whip follow-through.
+// Row 3 (y 64, cells 18 x 16): 0 crouch, 1 crouch attack, 2 crouch hurt.
+// Drawn at scale 3, so one cell is 54 x 96 pixels (the player box). A negative scale mirrors it for facing left.
 // ---------------------------------------------------------------
-
-// draws one body part: (tx, ty, tw, th) is its frame on the image,
-// (ox, oy) is where it sits inside the 18 x 32 body box (before scaling)
-void show_part(RenderWindow& window, Sprite& part, const int tx, const int ty, const int tw, const int th, const int ox, const int oy, const float player_x, const float player_y, const bool facingRight, const float yscale)
+void draw_player(RenderWindow& window, Sprite& sheet, const float player_x, const float player_y, const bool facingRight, const bool ducking, const bool climbing, const bool onGround, const bool moving, const bool climb_moving, const float velocityY, const int anim_counter, const int whip_timer, const int shoot_timer, const int hurt_timer)
 {
-	part.setTextureRect(IntRect(tx, ty, tw, th));
+	int col = 0;
+	int y = 0;
+	int cell_h = 32;
 
-	float draw_y = player_y + oy * 3 * yscale;
-
-	if (facingRight)
+	if (ducking)
 	{
-		part.setScale(3, 3 * yscale);
-		part.setPosition(player_x + ox * 3, draw_y);
+		y = 64;
+		cell_h = 16;
+		if (hurt_timer > 45)
+		{
+			col = 2;
+		}
+		else if (whip_timer > 0 || shoot_timer > 0)
+		{
+			col = 1;
+		}
 	}
-	else
+	else if (hurt_timer > 45)
 	{
-		// a negative scale mirrors the part, so its position is the mirrored left edge
-		part.setScale(-3, 3 * yscale);
-		part.setPosition(player_x + (18 - ox) * 3, draw_y);
+		// the first frames after a hit
+		y = 32;
+		col = 4;
 	}
-
-	window.draw(part);
-}
-
-// chooses the frame of every body part from what the player is doing, then draws them
-void draw_player(RenderWindow& window, Sprite part[], const float player_x, const float player_y, const bool facingRight, const bool ducking, const bool climbing, const bool onGround, const bool moving, const bool climb_moving, const int anim_counter, const int whip_timer, const int shoot_timer, const bool hurt)
-{
-	// walk cycle: the legs and the arms swing in opposite directions
-	const int leg_seq[4] = { 1, 0, 2, 0 };
-	const int front_arm_seq[4] = { 2, 0, 1, 0 };
-	const int back_arm_seq[4] = { 1, 0, 2, 0 };
-
-	int leg_frame = 0;
-	int front_arm = 0;
-	int back_arm = 0;
-	int torso_frame = 0;
-	int bob = 0;
-	float yscale = 1;
-
-	int walk_step = (anim_counter / 6) % 4;
-	int climb_step = (anim_counter / 8) % 2;
-
-	if (climbing)
+	else if (climbing)
 	{
-		leg_frame = 5;
-		front_arm = 3;
-		back_arm = 3;
+		y = 32;
+		col = 2;
 		if (climb_moving)
 		{
-			// arms and legs alternate while climbing
-			leg_frame = 5 + climb_step;
-			if (climb_step == 0)
-			{
-				back_arm = 0;
-			}
-			else
-			{
-				front_arm = 0;
-			}
+			col = 2 + (anim_counter / 8) % 2;
 		}
+	}
+	else if (whip_timer > 0)
+	{
+		// the whip swing: wind-up, lash, follow-through (the whip picture follows the same timer)
+		y = 32;
+		if (whip_timer > 6)
+		{
+			col = 5;
+		}
+		else if (whip_timer > 2)
+		{
+			col = 6;
+		}
+		else
+		{
+			col = 7;
+		}
+	}
+	else if (shoot_timer > 0)
+	{
+		y = 32;
+		col = 6;
 	}
 	else if (!onGround)
 	{
-		// jumping or falling: legs tucked, arms up
-		leg_frame = 3;
-		front_arm = 3;
-		back_arm = 3;
-	}
-	else if (ducking)
-	{
-		// crouching: legs folded, body squashed to half height
-		leg_frame = 4;
-		torso_frame = 1;
-		yscale = 0.5;
+		y = 32;
+		col = 0;
+		if (velocityY >= 0)
+		{
+			col = 1;
+		}
 	}
 	else if (moving)
 	{
-		leg_frame = leg_seq[walk_step];
-		front_arm = front_arm_seq[walk_step];
-		back_arm = back_arm_seq[walk_step];
-		if (walk_step == 0 || walk_step == 2)
-		{
-			bob = 1;
-		}
+		// run cycle: 6 frames, a new frame every 4 game frames
+		col = 1 + (anim_counter / 4) % 6;
 	}
 
-	// the front arm points forward while attacking
-	if ((whip_timer > 0 || shoot_timer > 0) && !climbing)
+	sheet.setTextureRect(IntRect(col * 18, y, 18, cell_h));
+	if (facingRight)
 	{
-		front_arm = 4;
+		sheet.setScale(3, 3);
+		sheet.setPosition(player_x, player_y);
 	}
-
-	int head_frame = 0;
-	if (hurt)
+	else
 	{
-		head_frame = 1;
+		// a negative scale mirrors the picture, so its position is the right edge of the player box
+		sheet.setScale(-3, 3);
+		sheet.setPosition(player_x + 54, player_y);
 	}
-
-	// drawing order: back arm, legs, torso, head, front arm
-	show_part(window, part[0], back_arm * 10, 22, 10, 12, 0, 11 - bob, player_x, player_y, facingRight, yscale);
-	show_part(window, part[1], leg_frame * 14, 34, 14, 10, 2, 22, player_x, player_y, facingRight, yscale);
-	show_part(window, part[2], torso_frame * 10, 10, 10, 12, 4, 10 - bob, player_x, player_y, facingRight, yscale);
-	show_part(window, part[3], head_frame * 10, 0, 10, 10, 5, 0 - bob, player_x, player_y, facingRight, yscale);
-	show_part(window, part[4], front_arm * 10, 22, 10, 12, 8, 11 - bob, player_x, player_y, facingRight, yscale);
+	window.draw(sheet);
 }
 
 // ---------------------------------------------------------------
@@ -2630,6 +2611,8 @@ int main()
 		whip_hit[i] = false;
 	}
 	int en_total = 0;
+	// enemies killed by the player in this level (enemies lost in a pit do not count)
+	int defeated = 0;
 
 	// shots of the enemies
 	const int max_shots = 12;
@@ -2704,19 +2687,15 @@ int main()
 		shotSprite[i].setTexture(shotTexture[i]);
 	}
 
-	// player body parts (see draw_player)
-	bool use_body_parts = true;
-	Texture partsTexture;
-	Sprite part[5];
-	if (!partsTexture.loadFromFile("Data/player_parts.png"))
+	// the player picture with all the poses (see draw_player)
+	Texture playerSheetTexture;
+	Sprite playerSheet;
+	if (!playerSheetTexture.loadFromFile("Data/player_sheet.png"))
 	{
-		cout << "Could not load Data/player_parts.png" << endl;
+		cout << "Could not load Data/player_sheet.png" << endl;
 		return 1;
 	}
-	for (int i = 0; i < 5; i += 1)
-	{
-		part[i].setTexture(partsTexture);
-	}
+	playerSheet.setTexture(playerSheetTexture);
 	int anim_counter = 0;
 	int shoot_timer = 0;
 	bool moving = false;
@@ -2749,25 +2728,28 @@ int main()
 	enter_screen(lvl, crumble, vine, level, current_screen, height, width);
 
 	Event ev;
+	// our own flag, so the loop does not need isOpen
+	bool running = true;
 	// main loop
-	while (window.isOpen())
+	while (running)
 	{
 		while (window.pollEvent(ev))
 		{
 			if (ev.type == Event::Closed)
 			{
-				window.close();
+				running = false;
 			}
 		}
 
 		// pressing escape to close
 		if (Keyboard::isKeyPressed(Keyboard::Escape))
 		{
-			window.close();
+			running = false;
 		}
 
-		if (!window.isOpen())
+		if (!running)
 		{
+			window.close();
 			break;
 		}
 
@@ -2818,6 +2800,7 @@ int main()
 				was_alive[i] = en_alive[i];
 				whip_hit[i] = false;
 			}
+			defeated = 0;
 
 			clear_shots(shot_active, max_shots);
 			for (int i = 0; i < max_bullets; i += 1)
@@ -3029,7 +3012,14 @@ int main()
 			}
 		}
 
-		// the whip hits every enemy in front of the player once per swing
+		// height of the hand (the whip starts there); lower when crouching
+		float hand_y = player_y + 40;
+		if (ducking)
+		{
+			hand_y = player_y + 12;
+		}
+
+		// the whip hits every enemy in front of the player once per swing, only while the lash is out
 		if (whip_timer == 0)
 		{
 			// no swing: forget who was hit
@@ -3038,14 +3028,14 @@ int main()
 				whip_hit[i] = false;
 			}
 		}
-		else
+		else if (whip_timer <= 5)
 		{
 			float whip_x = player_x - 64;
 			if (facingRight)
 			{
 				whip_x = player_x + PlayerWidth;
 			}
-			whip_hit_enemies(current_screen, en_type, en_screen, en_x, en_y, en_health, en_alive, whip_hit, max_enemies, whip_x, player_y + 40, 64, 16, 10, score);
+			whip_hit_enemies(current_screen, en_type, en_screen, en_x, en_y, en_health, en_alive, whip_hit, max_enemies, whip_x, hand_y, 64, 16, 10, score);
 		}
 
 		// a crawler that was killed (not lost in a pit) may drop ammo or a damage boost
@@ -3059,6 +3049,11 @@ int main()
 					kind = 2;
 				}
 				add_pickup(pk_kind, pk_screen, pk_x, pk_y, pk_active, pk_timer, max_pickups, kind, en_screen[i], en_x[i] + 8, en_y[i], -1);
+			}
+			// a killed enemy has no health left; an enemy that fell into a pit still has some
+			if (was_alive[i] && !en_alive[i] && en_health[i] <= 0)
+			{
+				defeated += 1;
 			}
 			was_alive[i] = en_alive[i];
 		}
@@ -3266,28 +3261,39 @@ int main()
 		// blink while protected after a hit
 		if (hurt_timer % 12 < 6)
 		{
-			if (use_body_parts)
-			{
-				draw_player(window, part, player_x, player_y, facingRight, ducking, climbing || swinging, onGround, moving, climb_moving, anim_counter, whip_timer, shoot_timer, hurt_timer > 0);
-			}
-			else
-			{
-				window.draw(PlayerSprite);
-			}
+			draw_player(window, playerSheet, player_x, player_y, facingRight, ducking, climbing || swinging, onGround, moving, climb_moving, velocityY, anim_counter, whip_timer, shoot_timer, hurt_timer);
 		}
 
-		// whip: a short-lived sprite in front of the player
+		// whip animation (Data/whip.png: 4 frames of 40 x 30 pixels, drawn at scale 3):
+		// frame 0 and 1 = the whip swings over the head, 2 = the lash, 3 = the lash with a spark at its tip
 		if (whip_timer > 0)
 		{
+			int whip_frame = 3;
+			if (whip_timer > 8)
+			{
+				whip_frame = 0;
+			}
+			else if (whip_timer > 5)
+			{
+				whip_frame = 1;
+			}
+			else if (whip_timer > 2)
+			{
+				whip_frame = 2;
+			}
+			whipSprite.setTextureRect(IntRect(whip_frame * 40, 0, 40, 30));
+
+			// the lash starts at the hand, which is 52 pixels below the top of the picture
+			float whip_top = hand_y - 52;
 			if (facingRight)
 			{
-				whipSprite.setScale(1, 1);
-				whipSprite.setPosition(player_x + PlayerWidth, player_y + 40);
+				whipSprite.setScale(3, 3);
+				whipSprite.setPosition(player_x, whip_top);
 			}
 			else
 			{
-				whipSprite.setScale(-1, 1);
-				whipSprite.setPosition(player_x, player_y + 40);
+				whipSprite.setScale(-3, 3);
+				whipSprite.setPosition(player_x + PlayerWidth, whip_top);
 			}
 			window.draw(whipSprite);
 		}
@@ -3299,14 +3305,6 @@ int main()
 		if (lives < 0)
 		{
 			lives = 0;
-		}
-		int defeated = 0;
-		for (int i = 0; i < en_total; i += 1)
-		{
-			if (!en_alive[i] && en_wait[i] == 0)
-			{
-				defeated += 1;
-			}
 		}
 		draw_hud(window, hud, hudBack, screen_x, screen_y, weapon, magnum_ammo, grenade_ammo, health, max_health, time_left, lives, defeated, score, level);
 		window.display();
