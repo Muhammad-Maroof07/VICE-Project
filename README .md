@@ -14,6 +14,27 @@ g++ vice_project_doom.o -o vice-project-doom -lsfml-graphics -lsfml-audio -lsfml
 ./vice-project-doom
 ```
 
+Phase 2 controls:
+
+- `1` start the tutorial from the main menu
+- `2` opens level selection (`0` tutorial, `1` jungle, `2` port, `3` waterfall, `4` four-screen Level X boss)
+- `3` opens controls
+- `4` loads a save slot
+- `5` displays the leaderboard
+- `P` pauses and `R` resumes during gameplay
+- `Escape` opens the menu during gameplay; press `1` to resume or `Escape` again to quit
+- `Escape` backs out of menu sub-screens; press it on the main menu to quit
+- `F5`, `F6`, `F7` save the current game
+- `I`, `U`, `N`, `H` toggle invincibility, unlimited ammo, no gravity, and helper mode
+- While the `N` no-gravity cheat is active, use the arrow keys to fly freely through the level
+- Cheat toggles show an activation/deactivation message for three seconds
+- `1`, `2`, `3` select the whip, magnum, and grenade; `X` attacks/fires
+- The two-screen tutorial shows short contextual prompts near movement, weapon, and ladder steps
+- The gameplay HUD (score, health, ammo, timer, and level) stays along the bottom edge in every level when the window is resized or maximized
+- Level X is the only level that spawns the Phase 2 roster (Brute, Jack, Sewer Rat, Orb Boss, and Projectile Leaper). Their behaviors are distinct: Brutes jump and fire at the apex, Jacks drop-jump toward players below, Rats jump and spit aimed slime, Orb Bosses fire aimed energy shots every seven seconds, and Leapers launch rapidly toward the player.
+- Level X has conveyor belts, water currents, a waterfall that forces a crouch after two stationary seconds, booby traps that spawn Brutes, a timed electric barrier, and a moving lift that carries riders.
+- Surge waves spawn continuously and double their per-enemy counts every third wave. Defeat at least 2 Brutes, 3 Jacks, 3 Rats, 4 Orb Bosses, and 2 Leapers within a rolling two-minute window to trigger the tank boss stage; the Level X exit remains locked until the tank is defeated. The HUD shows the current objective counts.
+
 **Rules:** no global variables (except `screen_x`, `screen_y`), only allowed SFML functions.
 
 ## Structure
