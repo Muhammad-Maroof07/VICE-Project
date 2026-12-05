@@ -2487,9 +2487,6 @@ int main()
 	const float jump_speed = -18;
 	const float climb_speed = 4;
 
-	Texture PlayerTexture;
-	Sprite PlayerSprite;
-
 	bool onGround = false;
 	bool facingRight = true;
 	bool ducking = false;
@@ -2502,15 +2499,6 @@ int main()
 	const int DuckHeight = 48;
 	int PlayerHeight = StandHeight;
 	const int PlayerWidth = 54;
-
-	if (!PlayerTexture.loadFromFile("Data/player.png"))
-	{
-		cout << "Could not load Data/player.png" << endl;
-		return 1;
-	}
-	PlayerSprite.setTexture(PlayerTexture);
-	PlayerSprite.setScale(3, 3);
-	PlayerSprite.setPosition(player_x, player_y);
 
 	// double jump (a pickup) and swinging on a swing vine
 	bool double_jump_on = false;
@@ -3230,25 +3218,6 @@ int main()
 			// switch screen when the player walks off an edge
 			enter_screen(lvl, crumble, vine, level, current_screen, height, width);
 			clear_shots(shot_active, max_shots);
-		}
-
-		// temporary ducking look: squash the sprite to half height (replace with a real duck frame later)
-		float scale_y = 3;
-		if (ducking)
-		{
-			scale_y = 1.5;
-		}
-
-		// face left or right (a negative scale mirrors the sprite, so shift it back by its width)
-		if (facingRight)
-		{
-			PlayerSprite.setScale(3, scale_y);
-			PlayerSprite.setPosition(player_x, player_y);
-		}
-		else
-		{
-			PlayerSprite.setScale(-3, scale_y);
-			PlayerSprite.setPosition(player_x + PlayerWidth, player_y);
 		}
 
 		// draw
