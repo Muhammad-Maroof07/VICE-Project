@@ -10,250 +10,178 @@ using namespace sf;
 using namespace std;
 
 // ---------------------------------------------------------------
-// LEVEL
-// '#' = solid block, 'H' = ladder, ' ' = empty
+// LEVEL GENERATION AND TILE RENDERING
+// Solid tiles: '#' 'G' 'V' 'C' 'S' 'B' 'M' 'R'
+// Special tiles: 'H' ladder, 'Y' breakable vine, 'Z' swing vine,
+//                'P' pillar, 'W' water, 'F' waterfall, 'E' exit
 // ---------------------------------------------------------------
 
-// puts the tile character ch in row `row` from column c1 to column c2
-void place_platform(char** lvl, const int row, const int c1, const int c2, const char ch)
+void place_row(char** lvl, int row, int c1, int c2, char ch)
 {
 	for (int j = c1; j <= c2; j += 1)
-	{
 		lvl[row][j] = ch;
-	}
 }
 
-// builds one screen of a level. Tile characters:
-// # G V C S B M R solid (G girder, C crumbling girder, S hazard girder, B container, M mesh, R rock)
-// H ladder, Y breakable vine, Z swing vine, P pillar (decoration), W water, F waterfall (decoration), E exit
-// every screen has solid ground on row 11 at both edges, so crossing between screens is always safe.
-void load_screen(char** lvl, const int level, const int screen, const int height, const int width)
+void place_col(char** lvl, int r1, int r2, int col, char ch)
+{
+	for (int i = r1; i <= r2; i += 1)
+		lvl[i][col] = ch;
+}
+
+void load_screen(char** lvl, int level, int screen, int height, int width)
 {
 	for (int i = 0; i < height; i += 1)
-	{
 		for (int j = 0; j < width; j += 1)
-		{
 			lvl[i][j] = ' ';
-		}
-	}
+
 	if (level == 1)
 	{
-		// Level 1 - Construction Site
 		if (screen == 0)
 		{
-			place_platform(lvl, 11, 0, 5, 'G');
-			place_platform(lvl, 11, 8, 11, 'G');
-			place_platform(lvl, 11, 14, 17, 'G');
-			place_platform(lvl, 12, 1, 1, 'P');
-			place_platform(lvl, 12, 4, 4, 'P');
-			place_platform(lvl, 12, 9, 10, 'S');
-			place_platform(lvl, 13, 1, 1, 'P');
-			place_platform(lvl, 13, 4, 4, 'P');
+			place_row(lvl, 11, 0, 5, 'G');
+			place_row(lvl, 11, 8, 11, 'G');
+			place_row(lvl, 11, 14, 17, 'G');
+			place_col(lvl, 12, 13, 1, 'P');
+			place_col(lvl, 12, 13, 4, 'P');
+			place_row(lvl, 12, 9, 10, 'S');
 		}
 		else if (screen == 1)
 		{
-			place_platform(lvl, 8, 11, 14, 'G');
-			place_platform(lvl, 10, 6, 9, 'G');
-			place_platform(lvl, 11, 0, 3, 'G');
-			place_platform(lvl, 11, 7, 7, 'P');
-			place_platform(lvl, 11, 9, 9, 'P');
-			place_platform(lvl, 11, 15, 17, 'G');
-			place_platform(lvl, 12, 7, 7, 'P');
-			place_platform(lvl, 12, 9, 9, 'P');
-			place_platform(lvl, 13, 7, 7, 'P');
-			place_platform(lvl, 13, 9, 9, 'P');
+			place_row(lvl, 8, 11, 14, 'G');
+			place_row(lvl, 10, 6, 9, 'G');
+			place_row(lvl, 11, 0, 3, 'G');
+			place_row(lvl, 11, 15, 17, 'G');
+			place_col(lvl, 11, 13, 7, 'P');
+			place_col(lvl, 11, 13, 9, 'P');
 		}
 		else if (screen == 2)
 		{
-			place_platform(lvl, 9, 12, 14, 'G');
-			place_platform(lvl, 11, 0, 2, 'G');
-			place_platform(lvl, 11, 3, 6, 'C');
-			place_platform(lvl, 11, 7, 10, 'G');
-			place_platform(lvl, 11, 15, 17, 'G');
-			place_platform(lvl, 12, 8, 8, 'P');
-			place_platform(lvl, 13, 8, 8, 'P');
+			place_row(lvl, 9, 12, 14, 'G');
+			place_row(lvl, 11, 0, 2, 'G');
+			place_row(lvl, 11, 3, 6, 'C');
+			place_row(lvl, 11, 7, 10, 'G');
+			place_row(lvl, 11, 15, 17, 'G');
+			place_col(lvl, 12, 13, 8, 'P');
 		}
 		else if (screen == 3)
 		{
-			place_platform(lvl, 4, 13, 13, 'E');
-			place_platform(lvl, 5, 8, 8, 'H');
-			place_platform(lvl, 5, 9, 14, 'G');
-			place_platform(lvl, 6, 8, 8, 'H');
-			place_platform(lvl, 7, 8, 8, 'H');
-			place_platform(lvl, 8, 8, 8, 'H');
-			place_platform(lvl, 9, 8, 8, 'H');
-			place_platform(lvl, 10, 8, 8, 'H');
-			place_platform(lvl, 11, 0, 9, 'G');
-			place_platform(lvl, 12, 2, 2, 'P');
-			place_platform(lvl, 12, 6, 6, 'P');
-			place_platform(lvl, 13, 2, 2, 'P');
-			place_platform(lvl, 13, 6, 6, 'P');
+			lvl[4][13] = 'E';
+			place_col(lvl, 5, 10, 8, 'H');
+			place_row(lvl, 5, 9, 14, 'G');
+			place_row(lvl, 11, 0, 9, 'G');
+			place_col(lvl, 12, 13, 2, 'P');
+			place_col(lvl, 12, 13, 6, 'P');
 		}
 	}
 	else if (level == 2)
 	{
-		// Level 2 - Ricardo Port
 		if (screen == 0)
 		{
-			place_platform(lvl, 5, 12, 12, 'H');
-			place_platform(lvl, 5, 13, 15, 'M');
-			place_platform(lvl, 6, 12, 12, 'H');
-			place_platform(lvl, 7, 2, 2, 'H');
-			place_platform(lvl, 7, 3, 6, 'M');
-			place_platform(lvl, 7, 12, 12, 'H');
-			place_platform(lvl, 8, 2, 2, 'H');
-			place_platform(lvl, 8, 12, 12, 'H');
-			place_platform(lvl, 9, 2, 2, 'H');
-			place_platform(lvl, 9, 9, 11, 'B');
-			place_platform(lvl, 9, 12, 12, 'H');
-			place_platform(lvl, 10, 2, 2, 'H');
-			place_platform(lvl, 10, 9, 11, 'B');
-			place_platform(lvl, 10, 12, 12, 'H');
-			place_platform(lvl, 11, 0, 17, 'M');
+			place_col(lvl, 5, 10, 12, 'H');
+			place_row(lvl, 5, 13, 15, 'M');
+			place_col(lvl, 7, 10, 2, 'H');
+			place_row(lvl, 7, 3, 6, 'M');
+			place_row(lvl, 9, 9, 11, 'B');
+			place_row(lvl, 10, 9, 11, 'B');
+			place_row(lvl, 11, 0, 17, 'M');
 		}
 		else if (screen == 1)
 		{
-			place_platform(lvl, 8, 6, 9, 'M');
-			place_platform(lvl, 8, 10, 10, 'H');
-			place_platform(lvl, 9, 10, 10, 'H');
-			place_platform(lvl, 9, 12, 14, 'B');
-			place_platform(lvl, 10, 3, 5, 'B');
-			place_platform(lvl, 10, 10, 10, 'H');
-			place_platform(lvl, 10, 12, 14, 'B');
-			place_platform(lvl, 11, 0, 17, 'M');
+			place_row(lvl, 8, 6, 9, 'M');
+			place_col(lvl, 8, 10, 10, 'H');
+			place_row(lvl, 9, 12, 14, 'B');
+			place_row(lvl, 10, 3, 5, 'B');
+			place_row(lvl, 10, 12, 14, 'B');
+			place_row(lvl, 11, 0, 17, 'M');
 		}
 		else if (screen == 2)
 		{
-			place_platform(lvl, 7, 5, 5, 'H');
-			place_platform(lvl, 7, 6, 10, 'M');
-			place_platform(lvl, 8, 5, 5, 'H');
-			place_platform(lvl, 9, 2, 4, 'B');
-			place_platform(lvl, 9, 5, 5, 'H');
-			place_platform(lvl, 10, 2, 4, 'B');
-			place_platform(lvl, 10, 5, 5, 'H');
-			place_platform(lvl, 10, 12, 15, 'B');
-			place_platform(lvl, 11, 0, 17, 'M');
+			place_col(lvl, 7, 10, 5, 'H');
+			place_row(lvl, 7, 6, 10, 'M');
+			place_row(lvl, 9, 2, 4, 'B');
+			place_row(lvl, 10, 2, 4, 'B');
+			place_row(lvl, 10, 12, 15, 'B');
+			place_row(lvl, 11, 0, 17, 'M');
 		}
 		else if (screen == 3)
 		{
-			place_platform(lvl, 5, 9, 9, 'H');
-			place_platform(lvl, 5, 10, 14, 'M');
-			place_platform(lvl, 6, 9, 9, 'H');
-			place_platform(lvl, 7, 9, 9, 'H');
-			place_platform(lvl, 8, 2, 2, 'H');
-			place_platform(lvl, 8, 3, 7, 'M');
-			place_platform(lvl, 8, 9, 9, 'H');
-			place_platform(lvl, 9, 2, 2, 'H');
-			place_platform(lvl, 9, 9, 9, 'H');
-			place_platform(lvl, 10, 2, 2, 'H');
-			place_platform(lvl, 10, 9, 9, 'H');
-			place_platform(lvl, 11, 0, 17, 'M');
+			place_col(lvl, 5, 10, 9, 'H');
+			place_row(lvl, 5, 10, 14, 'M');
+			place_col(lvl, 8, 10, 2, 'H');
+			place_row(lvl, 8, 3, 7, 'M');
+			place_row(lvl, 11, 0, 17, 'M');
 		}
 		else if (screen == 4)
 		{
-			place_platform(lvl, 6, 11, 11, 'E');
-			place_platform(lvl, 7, 7, 7, 'H');
-			place_platform(lvl, 7, 8, 12, 'M');
-			place_platform(lvl, 8, 7, 7, 'H');
-			place_platform(lvl, 9, 4, 6, 'B');
-			place_platform(lvl, 9, 7, 7, 'H');
-			place_platform(lvl, 10, 4, 6, 'B');
-			place_platform(lvl, 10, 7, 7, 'H');
-			place_platform(lvl, 11, 0, 17, 'M');
+			lvl[6][11] = 'E';
+			place_col(lvl, 7, 10, 7, 'H');
+			place_row(lvl, 7, 8, 12, 'M');
+			place_row(lvl, 9, 4, 6, 'B');
+			place_row(lvl, 10, 4, 6, 'B');
+			place_row(lvl, 11, 0, 17, 'M');
 		}
 	}
 	else if (level == 3)
 	{
-		// Level 3 - Cliffs, Waterfalls and Jungle
 		if (screen == 0)
 		{
-			place_platform(lvl, 0, 9, 10, 'F');
-			place_platform(lvl, 1, 9, 10, 'F');
-			place_platform(lvl, 2, 9, 10, 'F');
-			place_platform(lvl, 3, 9, 10, 'F');
-			place_platform(lvl, 4, 9, 10, 'F');
-			place_platform(lvl, 5, 9, 10, 'F');
-			place_platform(lvl, 6, 9, 10, 'F');
-			place_platform(lvl, 7, 9, 10, 'F');
-			place_platform(lvl, 8, 8, 9, 'R');
-			place_platform(lvl, 9, 5, 6, 'R');
-			place_platform(lvl, 9, 11, 12, 'R');
-			place_platform(lvl, 11, 0, 3, 'R');
-			place_platform(lvl, 11, 4, 13, 'W');
-			place_platform(lvl, 11, 14, 17, 'R');
-			place_platform(lvl, 12, 4, 13, 'W');
-			place_platform(lvl, 13, 4, 13, 'W');
+			for (int r = 0; r <= 7; r += 1)
+				place_row(lvl, r, 9, 10, 'F');
+			place_row(lvl, 8, 8, 9, 'R');
+			place_row(lvl, 9, 5, 6, 'R');
+			place_row(lvl, 9, 11, 12, 'R');
+			place_row(lvl, 11, 0, 3, 'R');
+			place_row(lvl, 11, 14, 17, 'R');
+			for (int r = 11; r <= 13; r += 1)
+				place_row(lvl, r, 4, 13, 'W');
 		}
 		else if (screen == 1)
 		{
-			place_platform(lvl, 0, 13, 13, 'Z');
-			place_platform(lvl, 1, 13, 13, 'Z');
-			place_platform(lvl, 2, 13, 13, 'Z');
-			place_platform(lvl, 3, 13, 13, 'Z');
-			place_platform(lvl, 4, 7, 7, 'Y');
-			place_platform(lvl, 4, 8, 11, 'R');
-			place_platform(lvl, 4, 15, 15, 'R');
-			place_platform(lvl, 5, 7, 7, 'Y');
-			place_platform(lvl, 6, 7, 7, 'Y');
-			place_platform(lvl, 7, 7, 7, 'Y');
-			place_platform(lvl, 8, 3, 6, 'R');
-			place_platform(lvl, 8, 7, 7, 'Y');
-			place_platform(lvl, 9, 7, 7, 'Y');
-			place_platform(lvl, 10, 7, 7, 'Y');
-			place_platform(lvl, 11, 0, 17, 'R');
+			place_col(lvl, 0, 3, 13, 'Z');
+			place_col(lvl, 4, 10, 7, 'Y');
+			place_row(lvl, 4, 8, 11, 'R');
+			lvl[4][15] = 'R';
+			place_row(lvl, 8, 3, 6, 'R');
+			place_row(lvl, 11, 0, 17, 'R');
 		}
 		else if (screen == 2)
 		{
-			place_platform(lvl, 7, 7, 7, 'Y');
-			place_platform(lvl, 7, 8, 11, 'R');
-			place_platform(lvl, 8, 7, 7, 'Y');
-			place_platform(lvl, 9, 3, 5, 'R');
-			place_platform(lvl, 9, 7, 7, 'Y');
-			place_platform(lvl, 9, 13, 15, 'R');
-			place_platform(lvl, 10, 3, 5, 'R');
-			place_platform(lvl, 10, 7, 7, 'Y');
-			place_platform(lvl, 10, 13, 15, 'R');
-			place_platform(lvl, 11, 0, 17, 'R');
+			place_col(lvl, 7, 10, 7, 'Y');
+			place_row(lvl, 7, 8, 11, 'R');
+			place_row(lvl, 9, 3, 5, 'R');
+			place_row(lvl, 9, 13, 15, 'R');
+			place_row(lvl, 10, 3, 5, 'R');
+			place_row(lvl, 10, 13, 15, 'R');
+			place_row(lvl, 11, 0, 17, 'R');
 		}
 		else if (screen == 3)
 		{
-			place_platform(lvl, 9, 7, 8, 'R');
-			place_platform(lvl, 9, 10, 11, 'R');
-			place_platform(lvl, 11, 0, 5, 'R');
-			place_platform(lvl, 11, 6, 11, 'W');
-			place_platform(lvl, 11, 12, 17, 'R');
-			place_platform(lvl, 12, 6, 11, 'W');
-			place_platform(lvl, 13, 6, 11, 'W');
+			place_row(lvl, 9, 7, 8, 'R');
+			place_row(lvl, 9, 10, 11, 'R');
+			place_row(lvl, 11, 0, 5, 'R');
+			place_row(lvl, 11, 12, 17, 'R');
+			for (int r = 11; r <= 13; r += 1)
+				place_row(lvl, r, 6, 11, 'W');
 		}
 		else if (screen == 4)
 		{
-			place_platform(lvl, 2, 7, 7, 'Z');
-			place_platform(lvl, 3, 7, 7, 'Z');
-			place_platform(lvl, 4, 7, 7, 'Z');
-			place_platform(lvl, 5, 7, 7, 'Z');
-			place_platform(lvl, 6, 1, 5, 'R');
-			place_platform(lvl, 6, 6, 6, 'Y');
-			place_platform(lvl, 6, 9, 13, 'R');
-			place_platform(lvl, 7, 6, 6, 'Y');
-			place_platform(lvl, 8, 6, 6, 'Y');
-			place_platform(lvl, 9, 6, 6, 'Y');
-			place_platform(lvl, 10, 6, 6, 'Y');
-			place_platform(lvl, 11, 0, 17, 'R');
+			place_col(lvl, 2, 5, 7, 'Z');
+			place_row(lvl, 6, 1, 5, 'R');
+			place_col(lvl, 6, 10, 6, 'Y');
+			place_row(lvl, 6, 9, 13, 'R');
+			place_row(lvl, 11, 0, 17, 'R');
 		}
 		else if (screen == 5)
 		{
-			place_platform(lvl, 7, 6, 6, 'E');
-			place_platform(lvl, 8, 4, 8, 'R');
-			place_platform(lvl, 8, 9, 9, 'Y');
-			place_platform(lvl, 9, 9, 9, 'Y');
-			place_platform(lvl, 10, 9, 9, 'Y');
-			place_platform(lvl, 11, 0, 17, 'R');
+			lvl[7][6] = 'E';
+			place_row(lvl, 8, 4, 8, 'R');
+			place_col(lvl, 8, 10, 9, 'Y');
+			place_row(lvl, 11, 0, 17, 'R');
 		}
 	}
 }
 
-// loads a screen and clears the timers of the crumbling girders and of the breakable vines
-void enter_screen(char** lvl, int** crumble, int** vine, const int level, const int screen, const int height, const int width)
+void enter_screen(char** lvl, int** crumble, int** vine, int level, int screen, int height, int width)
 {
 	load_screen(lvl, level, screen, height, width);
 	for (int i = 0; i < height; i += 1)
@@ -266,36 +194,27 @@ void enter_screen(char** lvl, int** crumble, int** vine, const int level, const 
 	}
 }
 
-// true for every tile you can stand on or bump into
-bool is_solid_char(const char c)
+bool is_solid_char(char c)
 {
 	return c == '#' || c == 'G' || c == 'V' || c == 'C' || c == 'S' || c == 'B' || c == 'M' || c == 'R';
 }
 
-// which tile picture a map character uses (-1 = nothing to draw)
-int tile_number(const char c)
+// Maps each level character to its index in tileSprite[]
+int tile_number(char c)
 {
-	if (c == '#') return 0;
-	if (c == 'G') return 1;
-	if (c == 'V' || c == 'P') return 2;
-	if (c == 'C') return 3;
-	if (c == 'B') return 4;
-	if (c == 'M') return 5;
-	if (c == 'R') return 6;
-	if (c == 'S') return 7;
-	if (c == 'H') return 8;
-	if (c == 'E') return 9;
-	if (c == 'Y') return 10;
-	if (c == 'Z') return 11;
-	if (c == 'W') return 12;
-	if (c == 'F') return 13;
+	const char keys[15] = { '#', 'G', 'V', 'P', 'C', 'B', 'M', 'R', 'S', 'H', 'E', 'Y', 'Z', 'W', 'F' };
+	const int vals[15] = { 0,   1,   2,   2,   3,   4,   5,   6,   7,   8,   9,   10,  11,  12,  13 };
+	for (int i = 0; i < 15; i += 1)
+	{
+		if (c == keys[i])
+			return vals[i];
+	}
 	return -1;
 }
 
-void display_level(RenderWindow& window, char** lvl, Sprite& bgSprite, Sprite tileSprite[], const int height, const int width, const int cell_size)
+void display_level(RenderWindow& window, char** lvl, Sprite& bgSprite, Sprite tileSprite[], int height, int width, int cell_size)
 {
 	window.draw(bgSprite);
-
 	for (int i = 0; i < height; i += 1)
 	{
 		for (int j = 0; j < width; j += 1)
@@ -311,135 +230,145 @@ void display_level(RenderWindow& window, char** lvl, Sprite& bgSprite, Sprite ti
 }
 
 // ---------------------------------------------------------------
-// COLLISION HELPERS
+// COLLISION AND STRING/RNG UTILITIES
 // ---------------------------------------------------------------
 
-// true if the pixel point (x, y) is inside a solid block.
-// left, right and bottom outside the level count as solid,
-// above the top of the level counts as empty.
-bool is_solid(char** lvl, const float x, const float y, const int height, const int width, const int cell_size)
+bool is_solid(char** lvl, float x, float y, int height, int width, int cell_size)
 {
 	if (x < 0 || x >= width * cell_size || y >= height * cell_size)
-	{
 		return true;
-	}
 	if (y < 0)
-	{
 		return false;
-	}
 	return is_solid_char(lvl[(int)y / cell_size][(int)x / cell_size]);
 }
 
-// true if the pixel point (x, y) is inside a ladder cell
-bool is_ladder(char** lvl, const float x, const float y, const int height, const int width, const int cell_size)
+bool is_ladder(char** lvl, float x, float y, int height, int width, int cell_size)
 {
 	if (x < 0 || x >= width * cell_size || y < 0 || y >= height * cell_size)
-	{
 		return false;
-	}
 	char c = lvl[(int)y / cell_size][(int)x / cell_size];
 	return c == 'H' || c == 'Y';
 }
 
-// true if a falling player can stand on this point:
-// a solid block, or the top cell of a ladder
-bool is_floor(char** lvl, const float x, const float y, const int height, const int width, const int cell_size)
+bool is_floor(char** lvl, float x, float y, int height, int width, int cell_size)
 {
 	if (is_solid(lvl, x, y, height, width, cell_size))
-	{
 		return true;
-	}
-	if (is_ladder(lvl, x, y, height, width, cell_size) && !is_ladder(lvl, x, y - cell_size, height, width, cell_size))
+	// Top of a ladder acts as a one-way platform when standing on top
+	return is_ladder(lvl, x, y, height, width, cell_size) && !is_ladder(lvl, x, y - cell_size, height, width, cell_size);
+}
+
+bool rects_overlap(float ax, float ay, float aw, float ah, float bx, float by, float bw, float bh)
+{
+	return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+// Linear congruential generator so randomness is self-contained and predictable in tests
+int random_number(long long& seed, int max)
+{
+	seed = (seed * 1103515245 + 12345) % 2147483648;
+	return (int)((seed / 65536) % max);
+}
+
+void append_text(char dest[], const char src[])
+{
+	int d = 0;
+	while (dest[d] != '\0')
+		d += 1;
+
+	int i = 0;
+	while (src[i] != '\0')
 	{
-		return true;
+		dest[d] = src[i];
+		d += 1;
+		i += 1;
 	}
-	return false;
+	dest[d] = '\0';
+}
+
+void append_number(char dest[], int number)
+{
+	char digits[12];
+	int count = 0;
+	if (number == 0)
+	{
+		digits[count] = '0';
+		count += 1;
+	}
+	while (number > 0)
+	{
+		digits[count] = '0' + (number % 10);
+		count += 1;
+		number /= 10;
+	}
+
+	int d = 0;
+	while (dest[d] != '\0')
+		d += 1;
+
+	for (int i = count - 1; i >= 0; i -= 1)
+	{
+		dest[d] = digits[i];
+		d += 1;
+	}
+	dest[d] = '\0';
 }
 
 // ---------------------------------------------------------------
-// PLAYER
+// PLAYER MOVEMENT, GRAVITY, CRUMBLING GIRDERS & VINES
 // ---------------------------------------------------------------
 
-// moves the player left or right by dx and stops at walls (3 points on the leading side)
-void player_move_x(char** lvl, float& player_x, const float player_y, const float dx, const int screen_width, const int cell_size, const int height, const int width, const int Pheight, const int Pwidth)
+void player_move_x(char** lvl, float& player_x, float player_y, float dx, int screen_width, int cell_size, int height, int width, int Pheight, int Pwidth)
 {
 	float new_x = player_x + dx;
-
-	// keep inside the window
 	if (new_x < 0)
-	{
 		new_x = 0;
-	}
 	if (new_x > screen_width - Pwidth)
-	{
 		new_x = screen_width - Pwidth;
-	}
 
-	// x of the edge we are moving toward
-	float edge_x = new_x;
-	if (dx > 0)
-	{
-		edge_x = new_x + Pwidth - 1;
-	}
+	float edge_x = (dx > 0) ? (new_x + Pwidth - 1) : new_x;
+	bool hit = is_solid(lvl, edge_x, player_y, height, width, cell_size)
+		|| is_solid(lvl, edge_x, player_y + Pheight / 2, height, width, cell_size)
+		|| is_solid(lvl, edge_x, player_y + Pheight - 1, height, width, cell_size);
 
-	bool top_hit = is_solid(lvl, edge_x, player_y, height, width, cell_size);
-	bool mid_hit = is_solid(lvl, edge_x, player_y + Pheight / 2, height, width, cell_size);
-	bool bottom_hit = is_solid(lvl, edge_x, player_y + Pheight - 1, height, width, cell_size);
-
-	if (!top_hit && !mid_hit && !bottom_hit)
+	if (!hit)
 	{
 		player_x = new_x;
 	}
 	else
 	{
-		// snap to the side of the wall so there is no gap
 		int col = (int)edge_x / cell_size;
-		if (dx > 0)
-		{
-			player_x = col * cell_size - Pwidth;
-		}
-		else
-		{
-			player_x = (col + 1) * cell_size;
-		}
+		player_x = (dx > 0) ? (col * cell_size - Pwidth) : ((col + 1) * cell_size);
 	}
 }
 
-// keyboard controls:
-// Left/Right = move, Space = jump, Down = duck (and run while crouching),
-// Up/Down on a ladder = climb, Space or Left/Right = leave the ladder
-void player_input(char** lvl, float& player_x, float& player_y, float& velocityY, const bool onGround, bool& facingRight, bool& ducking, bool& climbing, int& Pheight, const int Pwidth, const int stand_height, const int duck_height, const float speed, const float jump_speed, const float climb_speed, const int screen_width, const int cell_size, const int height, const int width)
+void player_input(char** lvl, float& player_x, float& player_y, float& velocityY, bool onGround, bool& facingRight, bool& ducking, bool& climbing, int& Pheight, int Pwidth, int stand_height, int duck_height, float speed, float jump_speed, float climb_speed, int screen_width, int cell_size, int height, int width)
 {
 	bool left = Keyboard::isKeyPressed(Keyboard::Left);
 	bool right = Keyboard::isKeyPressed(Keyboard::Right);
 	bool up = Keyboard::isKeyPressed(Keyboard::Up);
 	bool down = Keyboard::isKeyPressed(Keyboard::Down);
 	bool jump = Keyboard::isKeyPressed(Keyboard::Space);
-
 	float center_x = player_x + Pwidth / 2;
 
-	// ---- start climbing ----
-	// (Down together with Left/Right does not start a climb, so the player can crouch-run over a ladder cell)
 	if (!climbing && !ducking)
 	{
 		bool ladder_mid = is_ladder(lvl, center_x, player_y + Pheight / 2, height, width, cell_size);
 		bool ladder_feet = is_ladder(lvl, center_x, player_y + Pheight - 1, height, width, cell_size);
 		bool ladder_below = is_ladder(lvl, center_x, player_y + Pheight + 1, height, width, cell_size);
 
+		// Pressing Down + Left/Right lets the player walk past the top of a ladder
 		if ((up && (ladder_mid || ladder_feet)) || (down && ladder_below && !left && !right))
 		{
 			climbing = true;
 			velocityY = 0;
-			// center the player on the ladder
 			player_x = (int)center_x / cell_size * cell_size + cell_size / 2 - Pwidth / 2;
 		}
 	}
 
-	// ---- climbing ----
 	if (climbing)
 	{
 		velocityY = 0;
-
 		if (jump)
 		{
 			climbing = false;
@@ -454,9 +383,7 @@ void player_input(char** lvl, float& player_x, float& player_y, float& velocityY
 			player_y -= climb_speed;
 			if (!is_ladder(lvl, center_x, player_y + Pheight / 2, height, width, cell_size))
 			{
-				// reached the top: stand on top of the ladder
-				int row = (int)(player_y + Pheight) / cell_size;
-				player_y = row * cell_size - Pheight;
+				player_y = ((int)(player_y + Pheight) / cell_size) * cell_size - Pheight;
 				climbing = false;
 			}
 		}
@@ -465,22 +392,15 @@ void player_input(char** lvl, float& player_x, float& player_y, float& velocityY
 			player_y += climb_speed;
 			if (is_solid(lvl, center_x, player_y + Pheight, height, width, cell_size))
 			{
-				// reached the ground: stand on it
-				int row = (int)(player_y + Pheight) / cell_size;
-				player_y = row * cell_size - Pheight;
+				player_y = ((int)(player_y + Pheight) / cell_size) * cell_size - Pheight;
 				climbing = false;
 			}
 		}
-
 		if (climbing)
-		{
 			return;
-		}
 	}
 
-	// ---- ducking ----
 	bool want_duck = down && onGround;
-
 	if (want_duck && !ducking)
 	{
 		ducking = true;
@@ -489,13 +409,11 @@ void player_input(char** lvl, float& player_x, float& player_y, float& velocityY
 	}
 	else if (!want_duck && ducking)
 	{
-		// only stand up if there is room above the head
 		float new_top = player_y - (stand_height - duck_height);
-		bool left_hit = is_solid(lvl, player_x, new_top, height, width, cell_size);
-		bool mid_hit = is_solid(lvl, player_x + Pwidth / 2, new_top, height, width, cell_size);
-		bool right_hit = is_solid(lvl, player_x + Pwidth - 1, new_top, height, width, cell_size);
-
-		if (!left_hit && !mid_hit && !right_hit)
+		bool blocked = is_solid(lvl, player_x, new_top, height, width, cell_size)
+			|| is_solid(lvl, player_x + Pwidth / 2, new_top, height, width, cell_size)
+			|| is_solid(lvl, player_x + Pwidth - 1, new_top, height, width, cell_size);
+		if (!blocked)
 		{
 			ducking = false;
 			Pheight = stand_height;
@@ -503,182 +421,82 @@ void player_input(char** lvl, float& player_x, float& player_y, float& velocityY
 		}
 	}
 
-	// ---- walking ----
-	// the player can run while crouching: the speed is the same as when standing
-	float current_speed = speed;
-
 	float dx = 0;
 	if (left)
 	{
-		dx -= current_speed;
+		dx -= speed;
 		facingRight = false;
 	}
 	if (right)
 	{
-		dx += current_speed;
+		dx += speed;
 		facingRight = true;
 	}
-
 	if (dx != 0)
-	{
 		player_move_x(lvl, player_x, player_y, dx, screen_width, cell_size, height, width, Pheight, Pwidth);
-	}
 
-	// ---- jumping ----
 	if (jump && onGround && !ducking)
-	{
 		velocityY = jump_speed;
-	}
 }
 
-// gravity, landing on floors and hitting ceilings
-void player_gravity(char** lvl, float& velocityY, bool& onGround, const float gravity, const float terminal_velocity, float& player_x, float& player_y, const int cell_size, const int height, const int width, const int Pheight, const int Pwidth)
+void player_gravity(char** lvl, float& velocityY, bool& onGround, float gravity, float terminal_velocity, float& player_x, float& player_y, int cell_size, int height, int width, int Pheight, int Pwidth)
 {
 	float new_y = player_y + velocityY;
-
 	float left_x = player_x;
 	float mid_x = player_x + Pwidth / 2;
 	float right_x = player_x + Pwidth - 1;
 
 	if (velocityY >= 0)
 	{
-		// falling or standing: check the three points under the feet
 		float feet_y = new_y + Pheight;
-
-		bool left_hit = is_floor(lvl, left_x, feet_y, height, width, cell_size);
-		bool mid_hit = is_floor(lvl, mid_x, feet_y, height, width, cell_size);
-		bool right_hit = is_floor(lvl, right_x, feet_y, height, width, cell_size);
-
-		if (left_hit || mid_hit || right_hit)
+		if (is_floor(lvl, left_x, feet_y, height, width, cell_size)
+			|| is_floor(lvl, mid_x, feet_y, height, width, cell_size)
+			|| is_floor(lvl, right_x, feet_y, height, width, cell_size))
 		{
-			// land exactly on top of the block
-			int row = (int)feet_y / cell_size;
-			player_y = row * cell_size - Pheight;
+			player_y = ((int)feet_y / cell_size) * cell_size - Pheight;
 			velocityY = 0;
 			onGround = true;
 			return;
 		}
-
 		player_y = new_y;
 		onGround = false;
 	}
 	else
 	{
-		// rising: check the three points above the head
 		onGround = false;
-
 		if (new_y < 0)
 		{
 			player_y = 0;
 			velocityY = 0;
 		}
+		else if (is_solid(lvl, left_x, new_y, height, width, cell_size)
+			|| is_solid(lvl, mid_x, new_y, height, width, cell_size)
+			|| is_solid(lvl, right_x, new_y, height, width, cell_size))
+		{
+			player_y = ((int)new_y / cell_size + 1) * cell_size;
+			velocityY = 0;
+		}
 		else
 		{
-			bool left_hit = is_solid(lvl, left_x, new_y, height, width, cell_size);
-			bool mid_hit = is_solid(lvl, mid_x, new_y, height, width, cell_size);
-			bool right_hit = is_solid(lvl, right_x, new_y, height, width, cell_size);
-
-			if (left_hit || mid_hit || right_hit)
-			{
-				// bump the head and start falling
-				int row = (int)new_y / cell_size;
-				player_y = (row + 1) * cell_size;
-				velocityY = 0;
-			}
-			else
-			{
-				player_y = new_y;
-			}
+			player_y = new_y;
 		}
 	}
 
 	velocityY += gravity;
 	if (velocityY >= terminal_velocity)
-	{
 		velocityY = terminal_velocity;
-	}
 }
 
-// ---------------------------------------------------------------
-// HELPERS (rand, srand and string are not allowed, so we write our own)
-// ---------------------------------------------------------------
-
-// simple random number generator: returns a number from 0 to max - 1.
-// the seed is a variable in main (seeded once with time(0)), so there is no global.
-int random_number(long long& seed, const int max)
+void update_crumbling(char** lvl, int** crumble, float player_x, float player_y, int Pheight, int Pwidth, bool onGround, int height, int width, int cell_size)
 {
-	seed = (seed * 1103515245 + 12345) % 2147483648;
-	return (int)((seed / 65536) % max);
-}
-
-// adds the text src at the end of the text dest (both end with '\0')
-void append_text(char dest[], const char src[])
-{
-	int d = 0;
-	while (dest[d] != '\0')
-	{
-		d += 1;
-	}
-	int i = 0;
-	while (src[i] != '\0')
-	{
-		dest[d] = src[i];
-		d += 1;
-		i += 1;
-	}
-	dest[d] = '\0';
-}
-
-// adds a whole number (0 or more) at the end of the text dest
-void append_number(char dest[], int number)
-{
-	char digits[12];
-	int count = 0;
-
-	if (number == 0)
-	{
-		digits[0] = '0';
-		count = 1;
-	}
-	while (number > 0)
-	{
-		digits[count] = '0' + number % 10;
-		number = number / 10;
-		count += 1;
-	}
-
-	int d = 0;
-	while (dest[d] != '\0')
-	{
-		d += 1;
-	}
-	for (int i = count - 1; i >= 0; i -= 1)
-	{
-		dest[d] = digits[i];
-		d += 1;
-	}
-	dest[d] = '\0';
-}
-
-// ---------------------------------------------------------------
-// CRUMBLING GIRDERS ('C'): 30 frames after the player stands on one it disappears,
-// and it comes back 180 frames later (when the player is not inside it).
-// crumble[row][col]: 0 = normal, 1..29 = about to fall, negative = gone, counting up to 0
-// ---------------------------------------------------------------
-void update_crumbling(char** lvl, int** crumble, const float player_x, const float player_y, const int Pheight, const int Pwidth, const bool onGround, const int height, const int width, const int cell_size)
-{
-	// start the timer of the girder under the player's feet
 	if (onGround)
 	{
 		int row = (int)(player_y + Pheight + 1) / cell_size;
 		for (int k = 0; k < 3; k += 1)
 		{
-			float x = player_x + k * (Pwidth - 1) / 2;
-			int col = (int)x / cell_size;
+			int col = (int)(player_x + k * (Pwidth - 1) / 2) / cell_size;
 			if (row < height && col >= 0 && col < width && lvl[row][col] == 'C' && crumble[row][col] == 0)
-			{
 				crumble[row][col] = 1;
-			}
 		}
 	}
 
@@ -700,1172 +518,26 @@ void update_crumbling(char** lvl, int** crumble, const float player_x, const flo
 				crumble[r][c] += 1;
 				if (crumble[r][c] == 0)
 				{
-					// do not rebuild the girder around the player
-					bool inside = player_x < (c + 1) * cell_size && player_x + Pwidth > c * cell_size && player_y < (r + 1) * cell_size && player_y + Pheight > r * cell_size;
+					bool inside = player_x < (c + 1) * cell_size && player_x + Pwidth > c * cell_size
+						&& player_y < (r + 1) * cell_size && player_y + Pheight > r * cell_size;
 					if (inside)
-					{
 						crumble[r][c] = -1;
-					}
 					else
-					{
 						lvl[r][c] = 'C';
-					}
 				}
 			}
 		}
 	}
 }
 
-// ---------------------------------------------------------------
-// ENEMIES
-// every enemy lives in a set of parallel arrays (index i = one enemy)
-// type 0 = spiked crawler, 1 = blue jumper, 2 = flying insect, 3 = leopard,
-// 4 = green shooter, 5 = tribal warrior, 6 = leaping fish
-// ---------------------------------------------------------------
-
-int enemy_width(const int type)
-{
-	if (type == 0 || type == 5)
-	{
-		return 48;
-	}
-	if (type == 2)
-	{
-		return 78;
-	}
-	if (type == 3)
-	{
-		return 64;
-	}
-	if (type == 6)
-	{
-		return 32;
-	}
-	return 40;
-}
-
-int enemy_height(const int type)
-{
-	if (type == 0 || type == 3)
-	{
-		return 32;
-	}
-	if (type == 2)
-	{
-		return 48;
-	}
-	if (type == 4)
-	{
-		return 56;
-	}
-	if (type == 5)
-	{
-		return 88;
-	}
-	return 40;
-}
-
-// points for killing an enemy
-int enemy_points(const int type)
-{
-	if (type == 0)
-	{
-		return 50;
-	}
-	if (type == 1 || type == 2)
-	{
-		return 75;
-	}
-	if (type == 5)
-	{
-		return 125;
-	}
-	return 100;
-}
-
-// damage an enemy does when the player touches it
-int enemy_damage(const int type)
-{
-	if (type == 3 || type == 5 || type == 6)
-	{
-		return 15;
-	}
-	return 10;
-}
-
-// true if two rectangles overlap
-bool rects_overlap(const float ax, const float ay, const float aw, const float ah, const float bx, const float by, const float bw, const float bh)
-{
-	return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
-}
-
-// creates the enemies of a level. returns how many were created.
-// level 1: 4 crawlers, 5 jumpers, 6 insects (they appear one after the other, every 2 seconds)
-// level 2: 10 leopards, 4 shooters, 8 tribal warriors
-// level 3: 10 fish, 8 tribal warriors, 10 leopards, 7 insects, 5 jumpers
-// crawlers, jumpers, leopards and tribal warriors are put on a random girder, insects fly at a random height,
-// shooters and fish have fixed places.
-int spawn_enemies(const int level, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], int en_dir[], int en_health[], bool en_alive[], bool en_ground[], int en_timer[], int en_wait[], long long& seed, const int max_enemies, const int total_screens, const int screen_width, char** temp_lvl, const int height, const int width, const int cell_size)
-{
-	int count[7] = { 0, 0, 0, 0, 0, 0, 0 };
-	if (level == 1)
-	{
-		count[0] = 4;
-		count[1] = 5;
-		count[2] = 6;
-	}
-	else if (level == 2)
-	{
-		count[3] = 10;
-		count[4] = 4;
-		count[5] = 8;
-	}
-	else
-	{
-		count[6] = 10;
-		count[5] = 8;
-		count[3] = 10;
-		count[2] = 7;
-		count[1] = 5;
-	}
-
-	// fixed places: level 2 shooters (screen, column, girder row) and level 3 fish (screen, water column)
-	const int shooter_screen[4] = { 1, 2, 3, 4 };
-	const int shooter_col[4] = { 8, 9, 13, 9 };
-	const int shooter_row[4] = { 8, 7, 5, 7 };
-	const int fish_screen[10] = { 0, 0, 0, 0, 0, 3, 3, 3, 3, 3 };
-	const int fish_col[10] = { 5, 7, 9, 11, 12, 6, 7, 9, 10, 11 };
-
-	for (int i = 0; i < max_enemies; i += 1)
-	{
-		en_alive[i] = false;
-		en_screen[i] = -1;
-		en_type[i] = 0;
-		en_x[i] = 0;
-		en_y[i] = 0;
-		en_vx[i] = 0;
-		en_vy[i] = 0;
-		en_dir[i] = 1;
-		en_health[i] = 10;
-		en_ground[i] = true;
-		en_timer[i] = 0;
-		en_wait[i] = 0;
-	}
-
-	int n = 0;
-	int shooters = 0;
-	int fish = 0;
-
-	for (int type = 0; type < 7; type += 1)
-	{
-		for (int k = 0; k < count[type] && n < max_enemies; k += 1)
-		{
-			int i = n;
-			n += 1;
-
-			int w = enemy_width(type);
-			int h = enemy_height(type);
-
-			en_type[i] = type;
-			en_alive[i] = true;
-			en_ground[i] = true;
-			en_health[i] = 10;
-			if (type == 5)
-			{
-				en_health[i] = 20;
-			}
-			if (random_number(seed, 2) == 0)
-			{
-				en_dir[i] = 1;
-			}
-			else
-			{
-				en_dir[i] = -1;
-			}
-			en_timer[i] = 40 + random_number(seed, 40);
-			if (type == 1)
-			{
-				// a jumper keeps bouncing: it only rests a short time between jumps
-				en_timer[i] = 10 + random_number(seed, 20);
-			}
-
-			if (type == 2)
-			{
-				// flying insect: random screen and x; en_vy keeps its base height (500-599, so about half of them swoop low enough to be hit by a standing whip strike or a magnum shot), en_timer is its bobbing phase
-				en_screen[i] = random_number(seed, total_screens);
-				en_x[i] = 200 + random_number(seed, screen_width - 400);
-				en_vy[i] = 500 + random_number(seed, 100);
-				en_y[i] = en_vy[i];
-				en_timer[i] = random_number(seed, 90);
-				en_ground[i] = false;
-			}
-			else if (type == 4)
-			{
-				// green shooter: stands on a fixed girder
-				int s = shooters % 4;
-				shooters += 1;
-				en_screen[i] = shooter_screen[s];
-				en_x[i] = shooter_col[s] * cell_size + (cell_size - w) / 2;
-				en_y[i] = shooter_row[s] * cell_size - h;
-				en_timer[i] = 60 + random_number(seed, 60);
-			}
-			else if (type == 6)
-			{
-				// leaping fish: waits under the water, hidden by the status bar (y = 790)
-				int f = fish % 10;
-				fish += 1;
-				en_screen[i] = fish_screen[f];
-				en_x[i] = fish_col[f] * cell_size + (cell_size - w) / 2;
-				en_y[i] = 790;
-				en_timer[i] = 40 + random_number(seed, 120);
-			}
-			else
-			{
-				// ground enemy: a random girder
-				bool found = false;
-				for (int attempt = 0; attempt < 120 && !found; attempt += 1)
-				{
-					int screen = random_number(seed, total_screens);
-					int col = 2 + random_number(seed, width - 4);
-
-					// not on the start platform, so nothing spawns on top of the player
-					if (screen == 0 && col < 6)
-					{
-						continue;
-					}
-
-					load_screen(temp_lvl, level, screen, height, width);
-
-					// every solid, non-crumbling cell in this column that has free space above it
-					int candidates[14];
-					int number = 0;
-					for (int row = 2; row < height; row += 1)
-					{
-						if (is_solid_char(temp_lvl[row][col]) && temp_lvl[row][col] != 'C' && temp_lvl[row - 1][col] == ' ' && temp_lvl[row - 2][col] == ' ')
-						{
-							candidates[number] = row;
-							number += 1;
-						}
-					}
-
-					if (number > 0)
-					{
-						int row = candidates[random_number(seed, number)];
-						found = true;
-						en_screen[i] = screen;
-						en_x[i] = col * cell_size + (cell_size - w) / 2;
-						en_y[i] = row * cell_size - h;
-					}
-				}
-
-				if (!found)
-				{
-					// fallback: a spot on the last screen of the level
-					en_screen[i] = total_screens - 1;
-					en_x[i] = 5 * cell_size;
-					en_y[i] = 11 * cell_size - h;
-				}
-			}
-		}
-	}
-
-	// level 1: the enemies appear one after the other, in their order (4 crawlers, 5 jumpers, 6 insects),
-	// one every 2 seconds, each at its random place
-	if (level == 1)
-	{
-		for (int i = 0; i < n; i += 1)
-		{
-			en_alive[i] = false;
-			en_wait[i] = 1 + i * 120;
-		}
-	}
-
-	return n;
-}
-
-// moves a ground enemy sideways along its girder.
-// returns 0 = moved, 1 = blocked by a wall, a ledge or the screen edge, 2 = the girder under it is gone (it falls)
-int walk_enemy(char** lvl, const int i, float en_x[], float en_y[], int en_dir[], bool en_alive[], const int w, const int h, const float speed, const int screen_width, const int height, const int width, const int cell_size)
-{
-	bool supported = is_solid(lvl, en_x[i] + 4, en_y[i] + h + 1, height, width, cell_size) || is_solid(lvl, en_x[i] + w - 5, en_y[i] + h + 1, height, width, cell_size);
-	if (!supported)
-	{
-		en_y[i] += 6;
-		if (en_y[i] + h >= height * cell_size - 1)
-		{
-			en_alive[i] = false;
-		}
-		return 2;
-	}
-
-	float new_x = en_x[i] + en_dir[i] * speed;
-
-	// x of the edge we are walking toward
-	float lead_x = new_x;
-	if (en_dir[i] > 0)
-	{
-		lead_x = new_x + w - 1;
-	}
-
-	bool wall = is_solid(lvl, lead_x, en_y[i] + h / 2, height, width, cell_size);
-	bool ledge = !is_solid(lvl, lead_x, en_y[i] + h + 1, height, width, cell_size);
-	bool edge = new_x < 0 || new_x > screen_width - w;
-
-	if (wall || ledge || edge)
-	{
-		return 1;
-	}
-	en_x[i] = new_x;
-	return 0;
-}
-
-// gravity and sideways movement in the air for jumpers and leaping leopards:
-// they land on girders, bump into walls and ceilings, and disappear in a pit
-void enemy_physics(char** lvl, const int i, float en_x[], float en_y[], float en_vx[], float en_vy[], bool en_alive[], bool en_ground[], const int w, const int h, const float gravity, const int screen_width, const int height, const int width, const int cell_size)
-{
-	// horizontal movement (only while in the air)
-	if (en_vx[i] != 0)
-	{
-		float new_x = en_x[i] + en_vx[i];
-		float lead_x = new_x;
-		if (en_vx[i] > 0)
-		{
-			lead_x = new_x + w - 1;
-		}
-
-		if (new_x < 0 || new_x > screen_width - w || is_solid(lvl, lead_x, en_y[i] + 2, height, width, cell_size) || is_solid(lvl, lead_x, en_y[i] + h - 2, height, width, cell_size))
-		{
-			en_vx[i] = 0;
-		}
-		else
-		{
-			en_x[i] = new_x;
-		}
-	}
-
-	// vertical movement with gravity
-	en_vy[i] += gravity;
-	if (en_vy[i] > 16)
-	{
-		en_vy[i] = 16;
-	}
-	float new_y = en_y[i] + en_vy[i];
-
-	if (en_vy[i] >= 0)
-	{
-		float feet_y = new_y + h;
-		if (is_solid(lvl, en_x[i] + 2, feet_y, height, width, cell_size) || is_solid(lvl, en_x[i] + w - 3, feet_y, height, width, cell_size))
-		{
-			// landed: stand on the block and stop moving sideways
-			int row = (int)feet_y / cell_size;
-			en_y[i] = row * cell_size - h;
-			en_vy[i] = 0;
-			en_vx[i] = 0;
-			en_ground[i] = true;
-		}
-		else
-		{
-			en_y[i] = new_y;
-			en_ground[i] = false;
-		}
-	}
-	else
-	{
-		en_ground[i] = false;
-		if (new_y < 0 || is_solid(lvl, en_x[i] + 2, new_y, height, width, cell_size) || is_solid(lvl, en_x[i] + w - 3, new_y, height, width, cell_size))
-		{
-			en_vy[i] = 0;
-		}
-		else
-		{
-			en_y[i] = new_y;
-		}
-	}
-
-	// falling into a pit removes the enemy
-	if (en_y[i] + h >= height * cell_size - 1)
-	{
-		en_alive[i] = false;
-	}
-}
-
-// moves the enemies that are on the current screen
-// crawler: walks along its girder and turns at walls and ledges
-// blue jumper: waits, then hops toward the player
-// flying insect: flies sideways and bobs up and down
-// leopard: patrols, sprints when the player is near on the same level, then leaps
-// green shooter: stands still and turns toward the player (its shots are made by enemy_fire)
-// tribal warrior: patrols and charges at the player when he is near on the same level
-// leaping fish: waits under the water, then jumps out
-void update_enemies(char** lvl, const int current_screen, const float player_x, const float player_y, const int Pheight, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], int en_dir[], bool en_alive[], bool en_ground[], int en_timer[], long long& seed, const int max_enemies, const float gravity, const int screen_width, const int height, const int width, const int cell_size)
-{
-	for (int i = 0; i < max_enemies; i += 1)
-	{
-		if (!en_alive[i] || en_screen[i] != current_screen)
-		{
-			continue;
-		}
-
-		int type = en_type[i];
-		int w = enemy_width(type);
-		int h = enemy_height(type);
-
-		float dx = player_x - en_x[i];
-		int toward = 1;
-		if (dx < 0)
-		{
-			toward = -1;
-			dx = -dx;
-		}
-		// is the player standing at about the same height as this enemy?
-		float level_gap = (player_y + Pheight) - (en_y[i] + h);
-		if (level_gap < 0)
-		{
-			level_gap = -level_gap;
-		}
-		bool same_level = level_gap < 40;
-
-		if (type == 0)
-		{
-			// ---- spiked crawler ----
-			if (walk_enemy(lvl, i, en_x, en_y, en_dir, en_alive, w, h, 2, screen_width, height, width, cell_size) == 1)
-			{
-				en_dir[i] = -en_dir[i];
-			}
-		}
-		else if (type == 1)
-		{
-			// ---- blue jumper ----
-			enemy_physics(lvl, i, en_x, en_y, en_vx, en_vy, en_alive, en_ground, w, h, gravity, screen_width, height, width, cell_size);
-
-			// on the ground: count down, then jump toward the player
-			if (en_alive[i] && en_ground[i])
-			{
-				en_timer[i] -= 1;
-				if (en_timer[i] <= 0)
-				{
-					en_dir[i] = toward;
-					en_vx[i] = en_dir[i] * 3.5;
-					en_vy[i] = -13;
-					en_ground[i] = false;
-					en_timer[i] = 20 + random_number(seed, 25);
-				}
-			}
-		}
-		else if (type == 2)
-		{
-			// ---- flying insect ----
-			// flies sideways at 2 pixels per frame and turns at the screen edges,
-			// while bobbing up and down around its base height (en_vy)
-			float new_x = en_x[i] + en_dir[i] * 2;
-			if (new_x < 0 || new_x > screen_width - w)
-			{
-				en_dir[i] = -en_dir[i];
-			}
-			else
-			{
-				en_x[i] = new_x;
-			}
-
-			en_timer[i] += 1;
-			en_y[i] = en_vy[i] + 60 * sin(en_timer[i] * 6.2832 / 90);
-		}
-		else if (type == 3)
-		{
-			// ---- leopard ----
-			enemy_physics(lvl, i, en_x, en_y, en_vx, en_vy, en_alive, en_ground, w, h, gravity, screen_width, height, width, cell_size);
-
-			if (en_alive[i] && en_ground[i])
-			{
-				if (en_timer[i] > 0)
-				{
-					en_timer[i] -= 1;
-				}
-
-				bool near_player = same_level && dx < 6 * cell_size;
-				float speed = 2;
-				if (near_player)
-				{
-					speed = 5;
-					en_dir[i] = toward;
-				}
-
-				if (near_player && dx < 3 * cell_size && en_timer[i] <= 0)
-				{
-					// leap at the player
-					en_vx[i] = 7 * toward;
-					en_vy[i] = -12;
-					en_ground[i] = false;
-					en_timer[i] = 90;
-				}
-				else if (walk_enemy(lvl, i, en_x, en_y, en_dir, en_alive, w, h, speed, screen_width, height, width, cell_size) == 1)
-				{
-					// patrolling leopards turn around, sprinting ones stop at the ledge
-					if (!near_player)
-					{
-						en_dir[i] = -en_dir[i];
-					}
-				}
-			}
-		}
-		else if (type == 4)
-		{
-			// ---- green shooter ----
-			en_dir[i] = toward;
-		}
-		else if (type == 5)
-		{
-			// ---- tribal warrior ----
-			bool charge = same_level && dx < 4 * cell_size;
-			float speed = 1.5;
-			if (charge)
-			{
-				speed = 3;
-				en_dir[i] = toward;
-			}
-			if (walk_enemy(lvl, i, en_x, en_y, en_dir, en_alive, w, h, speed, screen_width, height, width, cell_size) == 1)
-			{
-				if (!charge)
-				{
-					en_dir[i] = -en_dir[i];
-				}
-			}
-		}
-		else
-		{
-			// ---- leaping fish ----
-			// en_y = 790 means it rests under the water (hidden by the status bar).
-			// en_vx is 0 while it has not shot yet during this leap.
-			en_dir[i] = toward;
-			if (en_ground[i])
-			{
-				en_timer[i] -= 1;
-				if (en_timer[i] <= 0)
-				{
-					en_ground[i] = false;
-					en_vy[i] = -16;
-					en_vx[i] = 0;
-				}
-			}
-			else
-			{
-				en_y[i] += en_vy[i];
-				en_vy[i] += 0.8;
-				if (en_y[i] >= 790)
-				{
-					en_y[i] = 790;
-					en_vy[i] = 0;
-					en_ground[i] = true;
-					en_timer[i] = 80 + random_number(seed, 80);
-				}
-			}
-		}
-	}
-}
-
-// damages every living enemy on the current screen that overlaps the rectangle.
-// returns true if at least one enemy was hit. a kill adds the enemy's points to the score.
-bool hit_enemies(const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], const int max_enemies, const float rx, const float ry, const float rw, const float rh, const int damage, int& score)
-{
-	bool hit = false;
-
-	for (int i = 0; i < max_enemies; i += 1)
-	{
-		if (en_alive[i] && en_screen[i] == current_screen)
-		{
-			if (rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
-			{
-				hit = true;
-				en_health[i] -= damage;
-				if (en_health[i] <= 0)
-				{
-					en_alive[i] = false;
-					score += enemy_points(en_type[i]);
-				}
-			}
-		}
-	}
-
-	return hit;
-}
-
-// the whip damages every enemy it touches, but each enemy only once per swing (whip_hit remembers who was hit)
-bool whip_hit_enemies(const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], bool whip_hit[], const int max_enemies, const float rx, const float ry, const float rw, const float rh, const int damage, int& score)
-{
-	bool hit = false;
-	for (int i = 0; i < max_enemies; i += 1)
-	{
-		if (en_alive[i] && en_screen[i] == current_screen && !whip_hit[i])
-		{
-			if (rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
-			{
-				hit = true;
-				whip_hit[i] = true;
-				en_health[i] -= damage;
-				if (en_health[i] <= 0)
-				{
-					en_alive[i] = false;
-					score += enemy_points(en_type[i]);
-				}
-			}
-		}
-	}
-	return hit;
-}
-
-// a magnum bullet hits the first enemy it touches and stops there.
-// the brief says crawlers and blue jumpers only die to the whip and grenades, so the bullet does no damage to them.
-bool bullet_hit_enemies(const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], const int max_enemies, const float rx, const float ry, const float rw, const float rh, const int damage, int& score)
-{
-	for (int i = 0; i < max_enemies; i += 1)
-	{
-		if (en_alive[i] && en_screen[i] == current_screen)
-		{
-			if (rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
-			{
-				if (en_type[i] != 0 && en_type[i] != 1)
-				{
-					en_health[i] -= damage;
-					if (en_health[i] <= 0)
-					{
-						en_alive[i] = false;
-						score += enemy_points(en_type[i]);
-					}
-				}
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
-// true if a living enemy on the current screen overlaps the rectangle
-bool touching_enemy(const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], bool en_alive[], const int max_enemies, const float rx, const float ry, const float rw, const float rh)
-{
-	for (int i = 0; i < max_enemies; i += 1)
-	{
-		if (en_alive[i] && en_screen[i] == current_screen)
-		{
-			if (rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
-			{
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
-// the biggest contact damage of the living enemies that touch the rectangle (0 = none)
-int touching_damage(const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], bool en_alive[], const int max_enemies, const float rx, const float ry, const float rw, const float rh)
-{
-	int worst = 0;
-	for (int i = 0; i < max_enemies; i += 1)
-	{
-		if (en_alive[i] && en_screen[i] == current_screen)
-		{
-			if (rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
-			{
-				if (enemy_damage(en_type[i]) > worst)
-				{
-					worst = enemy_damage(en_type[i]);
-				}
-			}
-		}
-	}
-	return worst;
-}
-
-// the index of a living enemy on the current screen that overlaps the rectangle, or -1 if there is none
-// (when several touch, the one that does the most damage)
-int touching_index(const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], bool en_alive[], const int max_enemies, const float rx, const float ry, const float rw, const float rh)
-{
-	int found = -1;
-	for (int i = 0; i < max_enemies; i += 1)
-	{
-		if (en_alive[i] && en_screen[i] == current_screen)
-		{
-			if (rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
-			{
-				if (found < 0 || enemy_damage(en_type[i]) > enemy_damage(en_type[found]))
-				{
-					found = i;
-				}
-			}
-		}
-	}
-	return found;
-}
-
-void draw_enemies(RenderWindow& window, Sprite enemySprite[], const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_dir[], bool en_alive[], const int max_enemies)
-{
-	for (int i = 0; i < max_enemies; i += 1)
-	{
-		if (en_alive[i] && en_screen[i] == current_screen)
-		{
-			int t = en_type[i];
-
-			// every picture faces right except the flying insect
-			bool face_right = en_dir[i] > 0;
-			if (t == 2)
-			{
-				face_right = !face_right;
-			}
-
-			if (face_right)
-			{
-				enemySprite[t].setScale(1, 1);
-				enemySprite[t].setPosition(en_x[i], en_y[i]);
-			}
-			else
-			{
-				enemySprite[t].setScale(-1, 1);
-				enemySprite[t].setPosition(en_x[i] + enemy_width(t), en_y[i]);
-			}
-			window.draw(enemySprite[t]);
-		}
-	}
-}
-
-// ---------------------------------------------------------------
-// ENEMY SHOTS: bolts of the green shooters (kind 0, 24 x 8) and fireballs of the fish (kind 1, 16 x 16)
-// ---------------------------------------------------------------
-
-void clear_shots(bool shot_active[], const int max_shots)
-{
-	for (int i = 0; i < max_shots; i += 1)
-	{
-		shot_active[i] = false;
-	}
-}
-
-void add_shot(float shot_x[], float shot_y[], float shot_vx[], int shot_kind[], bool shot_active[], const int max_shots, const float x, const float y, const float vx, const int kind)
-{
-	for (int i = 0; i < max_shots; i += 1)
-	{
-		if (!shot_active[i])
-		{
-			shot_active[i] = true;
-			shot_x[i] = x;
-			shot_y[i] = y;
-			shot_vx[i] = vx;
-			shot_kind[i] = kind;
-			return;
-		}
-	}
-}
-
-// shooters fire a bolt every 90 frames, fish throw a fireball at the top of their jump
-void enemy_fire(const int current_screen, const float player_x, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], bool en_alive[], bool en_ground[], int en_timer[], const int max_enemies, float shot_x[], float shot_y[], float shot_vx[], int shot_kind[], bool shot_active[], const int max_shots)
-{
-	for (int i = 0; i < max_enemies; i += 1)
-	{
-		if (!en_alive[i] || en_screen[i] != current_screen)
-		{
-			continue;
-		}
-
-		int dir = 1;
-		if (player_x < en_x[i])
-		{
-			dir = -1;
-		}
-
-		if (en_type[i] == 4)
-		{
-			en_timer[i] -= 1;
-			if (en_timer[i] <= 0)
-			{
-				float x = en_x[i] + enemy_width(4);
-				if (dir < 0)
-				{
-					x = en_x[i] - 24;
-				}
-				add_shot(shot_x, shot_y, shot_vx, shot_kind, shot_active, max_shots, x, en_y[i] + 24, 6 * dir, 0);
-				en_timer[i] = 90;
-			}
-		}
-		else if (en_type[i] == 6)
-		{
-			if (!en_ground[i] && en_vx[i] == 0 && en_vy[i] >= 0)
-			{
-				add_shot(shot_x, shot_y, shot_vx, shot_kind, shot_active, max_shots, en_x[i] + 8, en_y[i] + 8, 5 * dir, 1);
-				en_vx[i] = 1;
-			}
-		}
-	}
-}
-
-// moves the shots; they disappear at walls and at the edge of the screen
-void update_enemy_shots(char** lvl, float shot_x[], float shot_y[], float shot_vx[], int shot_kind[], bool shot_active[], const int max_shots, const int screen_width, const int height, const int width, const int cell_size)
-{
-	for (int i = 0; i < max_shots; i += 1)
-	{
-		if (shot_active[i])
-		{
-			shot_x[i] += shot_vx[i];
-
-			int w = 24;
-			int h = 8;
-			if (shot_kind[i] == 1)
-			{
-				w = 16;
-				h = 16;
-			}
-
-			float lead_x = shot_x[i];
-			if (shot_vx[i] > 0)
-			{
-				lead_x += w;
-			}
-
-			if (lead_x < 0 || lead_x >= screen_width || is_solid(lvl, lead_x, shot_y[i] + h / 2, height, width, cell_size))
-			{
-				shot_active[i] = false;
-			}
-		}
-	}
-}
-
-void draw_enemy_shots(RenderWindow& window, Sprite shotSprite[], float shot_x[], float shot_y[], float shot_vx[], int shot_kind[], bool shot_active[], const int max_shots)
-{
-	for (int i = 0; i < max_shots; i += 1)
-	{
-		if (shot_active[i])
-		{
-			int k = shot_kind[i];
-			if (shot_vx[i] > 0 || k == 1)
-			{
-				shotSprite[k].setScale(1, 1);
-				shotSprite[k].setPosition(shot_x[i], shot_y[i]);
-			}
-			else
-			{
-				// the bolt picture points right: mirror it for shots going left
-				shotSprite[k].setScale(-1, 1);
-				shotSprite[k].setPosition(shot_x[i] + 24, shot_y[i]);
-			}
-			window.draw(shotSprite[k]);
-		}
-	}
-}
-
-// ---------------------------------------------------------------
-// WEAPONS AND HUD
-// weapon 1 = laser whip (unlimited), 2 = .44 magnum, 3 = grenades
-// ---------------------------------------------------------------
-
-// keys 1, 2, 3 select the weapon
-void switch_weapon(int& weapon)
-{
-	if (Keyboard::isKeyPressed(Keyboard::Num1))
-	{
-		weapon = 1;
-	}
-	if (Keyboard::isKeyPressed(Keyboard::Num2))
-	{
-		weapon = 2;
-	}
-	if (Keyboard::isKeyPressed(Keyboard::Num3))
-	{
-		weapon = 3;
-	}
-}
-
-// X fires the selected weapon, one shot per key press
-void fire_weapon(const int weapon, bool& prev_fire, int& magnum_ammo, int& grenade_ammo, int& whip_timer, float bullet_x[], float bullet_y[], float bullet_dir[], bool bullet_active[], const int max_bullets, float grenade_x[], float grenade_y[], float grenade_vx[], float grenade_vy[], bool grenade_active[], const int max_grenades, const float player_x, const float player_y, const bool facingRight, const int Pwidth, const int Pheight)
-{
-	bool fire = Keyboard::isKeyPressed(Keyboard::X);
-
-	if (fire && !prev_fire)
-	{
-		if (weapon == 1)
-		{
-			if (whip_timer == 0)
-			{
-				whip_timer = 12;
-			}
-		}
-		else if (weapon == 2 && magnum_ammo > 0)
-		{
-			for (int i = 0; i < max_bullets; i += 1)
-			{
-				if (!bullet_active[i])
-				{
-					bullet_active[i] = true;
-					bullet_y[i] = player_y + Pheight * 45 / 100;
-					if (facingRight)
-					{
-						bullet_dir[i] = 1;
-						bullet_x[i] = player_x + Pwidth;
-					}
-					else
-					{
-						bullet_dir[i] = -1;
-						bullet_x[i] = player_x - 16;
-					}
-					magnum_ammo -= 1;
-					break;
-				}
-			}
-		}
-		else if (weapon == 3 && grenade_ammo > 0)
-		{
-			for (int i = 0; i < max_grenades; i += 1)
-			{
-				if (!grenade_active[i])
-				{
-					grenade_active[i] = true;
-					grenade_x[i] = player_x + Pwidth / 2 - 8;
-					grenade_y[i] = player_y + 36;
-					grenade_vy[i] = -10;
-					if (facingRight)
-					{
-						grenade_vx[i] = 9;
-					}
-					else
-					{
-						grenade_vx[i] = -9;
-					}
-					grenade_ammo -= 1;
-					break;
-				}
-			}
-		}
-	}
-
-	prev_fire = fire;
-}
-
-// moves the magnum bullets and removes them when they hit a wall or leave the screen
-void update_bullets(char** lvl, float bullet_x[], float bullet_y[], float bullet_dir[], bool bullet_active[], const int max_bullets, const float bullet_speed, const int screen_width, const int height, const int width, const int cell_size)
-{
-	for (int i = 0; i < max_bullets; i += 1)
-	{
-		if (bullet_active[i])
-		{
-			bullet_x[i] += bullet_dir[i] * bullet_speed;
-
-			// leading edge of the bullet (the bullet is 16 pixels wide)
-			float hit_x = bullet_x[i];
-			if (bullet_dir[i] > 0)
-			{
-				hit_x += 16;
-			}
-
-			if (hit_x < 0 || hit_x >= screen_width || is_solid(lvl, hit_x, bullet_y[i] + 4, height, width, cell_size))
-			{
-				bullet_active[i] = false;
-			}
-		}
-	}
-}
-
-// moves the grenades in an arc. a grenade explodes when it hits something
-// and deals 40 damage to every enemy within about 100 pixels.
-void update_grenades(char** lvl, float grenade_x[], float grenade_y[], float grenade_vx[], float grenade_vy[], bool grenade_active[], const int max_grenades, const float gravity, const int screen_width, const int height, const int width, const int cell_size, const int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], const int max_enemies, int& score)
-{
-	for (int i = 0; i < max_grenades; i += 1)
-	{
-		if (grenade_active[i])
-		{
-			grenade_x[i] += grenade_vx[i];
-			grenade_y[i] += grenade_vy[i];
-			grenade_vy[i] += gravity;
-
-			// centre of the grenade (it is 16 x 16 pixels)
-			float cx = grenade_x[i] + 8;
-			float cy = grenade_y[i] + 8;
-
-			bool hit_enemy = touching_enemy(current_screen, en_type, en_screen, en_x, en_y, en_alive, max_enemies, grenade_x[i], grenade_y[i], 16, 16);
-
-			if (cx < 0 || cx >= screen_width || is_solid(lvl, cx, cy, height, width, cell_size) || hit_enemy)
-			{
-				grenade_active[i] = false;
-				// explosion: damage everything inside a 200 x 200 square around the grenade
-				hit_enemies(current_screen, en_type, en_screen, en_x, en_y, en_health, en_alive, max_enemies, cx - 100, cy - 100, 200, 200, 40, score);
-			}
-		}
-	}
-}
-
-void draw_projectiles(RenderWindow& window, Sprite& bulletSprite, Sprite& grenadeSprite, float bullet_x[], float bullet_y[], bool bullet_active[], const int max_bullets, float grenade_x[], float grenade_y[], bool grenade_active[], const int max_grenades)
-{
-	for (int i = 0; i < max_bullets; i += 1)
-	{
-		if (bullet_active[i])
-		{
-			bulletSprite.setPosition(bullet_x[i], bullet_y[i]);
-			window.draw(bulletSprite);
-		}
-	}
-	for (int i = 0; i < max_grenades; i += 1)
-	{
-		if (grenade_active[i])
-		{
-			grenadeSprite.setPosition(grenade_x[i], grenade_y[i]);
-			window.draw(grenadeSprite);
-		}
-	}
-}
-
-// ---------------------------------------------------------------
-// HUD: the status bar at the bottom of the screen, laid out like the NES game.
-// All pieces (font, icons, weapon boxes, bar segments) come from Data/hud_sheet.png.
-// HUD pixels are drawn 4 times bigger; (x, y) are in HUD pixels from the top left of the bar.
-// ---------------------------------------------------------------
-
-// draws the part (tx, ty, tw, th) of hud_sheet.png at HUD pixel (x, y)
-void draw_hud_piece(RenderWindow& window, Sprite& hud, const int tx, const int ty, const int tw, const int th, const int x, const int y, const float hud_x, const float hud_y)
-{
-	hud.setTextureRect(IntRect(tx, ty, tw, th));
-	hud.setScale(4, 4);
-	hud.setPosition(hud_x + x * 4, hud_y + y * 4);
-	window.draw(hud);
-}
-
-// draws digits, capital letters and '-' (8 HUD pixels per character)
-void draw_hud_text(RenderWindow& window, Sprite& hud, const char text[], const int x, const int y, const float hud_x, const float hud_y)
-{
-	int i = 0;
-	while (text[i] != '\0')
-	{
-		char c = text[i];
-		int tx = -1;
-		int ty = 0;
-
-		if (c >= '0' && c <= '9')
-		{
-			tx = (c - '0') * 8;
-			ty = 24;
-		}
-		else if (c >= 'A' && c <= 'O')
-		{
-			tx = (c - 'A' + 1) * 8;
-			ty = 32;
-		}
-		else if (c >= 'P' && c <= 'Z')
-		{
-			tx = (c - 'P') * 8;
-			ty = 40;
-		}
-		else if (c == '-')
-		{
-			tx = 88;
-			ty = 24;
-		}
-
-		if (tx >= 0)
-		{
-			draw_hud_piece(window, hud, tx, ty, 8, 8, x + i * 8, y, hud_x, hud_y);
-		}
-		i += 1;
-	}
-}
-
-// draws a whole number so that its last digit ends at x_end
-void draw_hud_number(RenderWindow& window, Sprite& hud, const int number, const int x_end, const int y, const float hud_x, const float hud_y)
-{
-	char text[12];
-	text[0] = '\0';
-	append_number(text, number);
-
-	int length = 0;
-	while (text[length] != '\0')
-	{
-		length += 1;
-	}
-	draw_hud_text(window, hud, text, x_end - length * 8, y, hud_x, hud_y);
-}
-
-// the whole status bar: score, ammo, time, lives, kills, weapon boxes, health bar and stage
-void draw_hud(RenderWindow& window, Sprite& hud, Sprite& hudBack, const int screen_width, const int screen_height, const int weapon, const int magnum_ammo, const int grenade_ammo, const int health, const int max_health, const int time_left, const int lives, const int defeated, const int score, const int level)
-{
-	const int strip_height = 28 * 4;
-	float hud_x = (screen_width - 256 * 4) / 2;
-	float hud_y = screen_height - strip_height;
-
-	// black strip along the bottom of the window
-	hudBack.setScale(screen_width, strip_height);
-	hudBack.setPosition(0, hud_y);
-	window.draw(hudBack);
-
-	const int left = 2;
-	const int row1 = 3;
-	const int row2 = 10;
-	const int row3 = 17;
-
-	// row 1: SCORE, first ammo, TIME, lives, defeated enemies
-	draw_hud_text(window, hud, "SCORE", left, row1, hud_x, hud_y);
-	draw_hud_piece(window, hud, 24, 16, 8, 8, left + 56, row1, hud_x, hud_y);
-	draw_hud_number(window, hud, magnum_ammo, left + 80, row1, hud_x, hud_y);
-	draw_hud_text(window, hud, "TIME", left + 88, row1, hud_x, hud_y);
-	draw_hud_number(window, hud, time_left, left + 152, row1, hud_x, hud_y);
-	draw_hud_text(window, hud, "P", left + 160, row1, hud_x, hud_y);
-	draw_hud_number(window, hud, lives, left + 176, row1, hud_x, hud_y);
-	draw_hud_piece(window, hud, 40, 16, 8, 8, left + 192, row1, hud_x, hud_y);
-	draw_hud_number(window, hud, defeated, left + 216, row1, hud_x, hud_y);
-
-	// row 2: the score, second ammo, the three weapon boxes, P + health bar
-	draw_hud_number(window, hud, score, left + 48, row2, hud_x, hud_y);
-	draw_hud_piece(window, hud, 32, 16, 8, 8, left + 56, row2, hud_x, hud_y);
-	draw_hud_number(window, hud, grenade_ammo, left + 80, row2, hud_x, hud_y);
-
-	for (int k = 0; k < 3; k += 1)
-	{
-		// the chosen weapon uses the orange box (48 pixels further right on the sheet)
-		int tx = k * 16;
-		if (weapon == k + 1)
-		{
-			tx += 48;
-		}
-		draw_hud_piece(window, hud, tx, 112, 16, 16, left + 88 + k * 16, 10, hud_x, hud_y);
-	}
-
-	draw_hud_text(window, hud, "P", left + 144, row2, hud_x, hud_y);
-
-	// 20 bar segments: full ones are orange, the rest are empty outlines
-	int filled = 0;
-	if (health > 0)
-	{
-		filled = (health * 20 + max_health - 1) / max_health;
-	}
-	for (int i = 0; i < 20; i += 1)
-	{
-		int tx = 80;
-		if (i < filled)
-		{
-			tx = 64;
-		}
-		draw_hud_piece(window, hud, tx, 16, 4, 8, left + 152 + i * 4, row2, hud_x, hud_y);
-	}
-
-	// row 3: STAGE and the (empty) enemy bar label
-	draw_hud_text(window, hud, "STAGE", left, row3, hud_x, hud_y);
-	// the stage number: 2-1, 2-2, 2-3 (as in the NES game)
-	char stage[4];
-	stage[0] = '2';
-	stage[1] = '-';
-	stage[2] = '0' + level;
-	stage[3] = '\0';
-	draw_hud_text(window, hud, stage, left + 56, row3, hud_x, hud_y);
-	draw_hud_text(window, hud, "E", left + 144, row3, hud_x, hud_y);
-}
-
-// ---------------------------------------------------------------
-// BREAKABLE VINES ('Y'): climbed like ladders. After the player has held on to a vine cell for 90 frames
-// it breaks (the cell disappears) and it grows back 240 frames later.
-// vine[row][col]: 0 = normal, 1..89 = about to break, negative = gone, counting up to 0
-// ---------------------------------------------------------------
-void update_vines(char** lvl, int** vine, const float player_x, const int Pwidth, const float player_y, const int Pheight, const bool climbing, const int height, const int width, const int cell_size)
+void update_vines(char** lvl, int** vine, float player_x, int Pwidth, float player_y, int Pheight, bool climbing, int height, int width, int cell_size)
 {
 	if (climbing)
 	{
 		int col = (int)(player_x + Pwidth / 2) / cell_size;
 		int row = (int)(player_y + Pheight / 2) / cell_size;
 		if (row >= 0 && row < height && col >= 0 && col < width && lvl[row][col] == 'Y' && vine[row][col] == 0)
-		{
 			vine[row][col] = 1;
-		}
 	}
 
 	for (int r = 0; r < height; r += 1)
@@ -1885,19 +557,13 @@ void update_vines(char** lvl, int** vine, const float player_x, const int Pwidth
 			{
 				vine[r][c] += 1;
 				if (vine[r][c] == 0)
-				{
 					lvl[r][c] = 'Y';
-				}
 			}
 		}
 	}
 }
 
-// ---------------------------------------------------------------
-// SWING VINES ('Z'): press Up next to one to grab it. Left / Right swing the player along an arc
-// (up to 2 cells to each side), Space or Down lets go, and reaching the end of the arc lets go too.
-// ---------------------------------------------------------------
-void swing_vine(char** lvl, bool& swinging, float& anchor_x, float& base_y, float& vine_len, float& swing_dx, int& swing_frames, float& player_x, float& player_y, float& velocityY, bool& facingRight, const bool climbing, const int Pwidth, const int Pheight, const int height, const int width, const int cell_size)
+void swing_vine(char** lvl, bool& swinging, float& anchor_x, float& base_y, float& vine_len, float& swing_dx, int& swing_frames, float& player_x, float& player_y, float& velocityY, bool& facingRight, bool climbing, int Pwidth, int Pheight, int height, int width, int cell_size)
 {
 	bool up = Keyboard::isKeyPressed(Keyboard::Up);
 	bool down = Keyboard::isKeyPressed(Keyboard::Down);
@@ -1908,11 +574,8 @@ void swing_vine(char** lvl, bool& swinging, float& anchor_x, float& base_y, floa
 	if (!swinging)
 	{
 		if (!up || climbing)
-		{
 			return;
-		}
 
-		// is there a swing vine at the player's body?
 		float center_x = player_x + Pwidth / 2;
 		int col = (int)center_x / cell_size;
 		int found_row = -1;
@@ -1922,55 +585,35 @@ void swing_vine(char** lvl, bool& swinging, float& anchor_x, float& base_y, floa
 			{
 				int row = (int)y / cell_size;
 				if (row >= 0 && row < height && lvl[row][col] == 'Z')
-				{
 					found_row = row;
-				}
 			}
 		}
 		if (found_row < 0)
-		{
 			return;
-		}
 
-		// measure the vine: the player hangs with his feet at its lower end
 		int r1 = found_row;
-		while (r1 > 0 && lvl[r1 - 1][col] == 'Z')
-		{
-			r1 -= 1;
-		}
 		int r2 = found_row;
+		while (r1 > 0 && lvl[r1 - 1][col] == 'Z')
+			r1 -= 1;
 		while (r2 < height - 1 && lvl[r2 + 1][col] == 'Z')
-		{
 			r2 += 1;
-		}
 
 		anchor_x = col * cell_size + cell_size / 2;
 		vine_len = (r2 + 1 - r1) * cell_size;
 		base_y = (r2 + 1) * cell_size - Pheight;
 		swing_dx = center_x - anchor_x;
 		if (swing_dx > 128)
-		{
 			swing_dx = 128;
-		}
 		if (swing_dx < -128)
-		{
 			swing_dx = -128;
-		}
 		swing_frames = 0;
 		swinging = true;
 		velocityY = 0;
 	}
 
 	swing_frames += 1;
+	float limit = (vine_len * 0.9 < 128) ? (vine_len * 0.9) : 128;
 
-	// the arc is 128 pixels to each side (less on a very short vine)
-	float limit = 128;
-	if (vine_len * 0.9 < limit)
-	{
-		limit = vine_len * 0.9;
-	}
-
-	// let go (not in the first 20 frames, so the jump that grabbed the vine does not let go again)
 	if ((jump || down) && swing_frames > 20)
 	{
 		swinging = false;
@@ -1998,20 +641,14 @@ void swing_vine(char** lvl, bool& swinging, float& anchor_x, float& base_y, floa
 	}
 
 	if (swing_dx > limit)
-	{
 		swing_dx = limit;
-	}
 	if (swing_dx < -limit)
-	{
 		swing_dx = -limit;
-	}
 
-	// the player moves on a circle: he rises a little at both ends of the arc
 	float rise = vine_len - sqrt(vine_len * vine_len - swing_dx * swing_dx);
 	player_x = anchor_x + swing_dx - Pwidth / 2;
 	player_y = base_y - rise;
 
-	// the end of the arc: let go and drop onto the platform there
 	if ((swing_dx >= limit || swing_dx <= -limit) && swing_frames > 5)
 	{
 		swinging = false;
@@ -2020,10 +657,689 @@ void swing_vine(char** lvl, bool& swinging, float& anchor_x, float& base_y, floa
 }
 
 // ---------------------------------------------------------------
-// PICKUPS: kind 0 ammo, 1 health, 2 damage boost, 3 time dilation, 4 double jump, 5 health regeneration
+// ENEMIES AND ENEMY SHOTS
+// Types: 0 crawler, 1 jumper, 2 insect, 3 leopard,
+//        4 shooter, 5 tribal warrior, 6 leaping fish
 // ---------------------------------------------------------------
 
-void add_pickup(int pk_kind[], int pk_screen[], float pk_x[], float pk_y[], bool pk_active[], int pk_timer[], const int max_pickups, const int kind, const int screen, const float x, const float y, const int timer)
+int enemy_width(int type)
+{
+	const int w[7] = { 48, 40, 78, 64, 40, 48, 32 };
+	return w[type];
+}
+
+int enemy_height(int type)
+{
+	const int h[7] = { 32, 40, 48, 32, 56, 88, 40 };
+	return h[type];
+}
+
+int enemy_points(int type)
+{
+	const int pts[7] = { 50, 75, 75, 100, 100, 125, 100 };
+	return pts[type];
+}
+
+int enemy_damage(int type)
+{
+	if (type == 3 || type == 5 || type == 6)
+		return 15;
+	return 10;
+}
+
+int find_ground_row(char** lvl, int col, int height)
+{
+	int candidates[14];
+	int number = 0;
+	for (int row = 2; row < height; row += 1)
+	{
+		if (is_solid_char(lvl[row][col]) && lvl[row][col] != 'C'
+			&& lvl[row - 1][col] == ' ' && lvl[row - 2][col] == ' ')
+		{
+			candidates[number] = row;
+			number += 1;
+		}
+	}
+	if (number == 0)
+		return -1;
+	return candidates[number - 1];
+}
+
+int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], int en_dir[], int en_health[], bool en_alive[], bool en_ground[], int en_timer[], int en_wait[], long long& seed, int max_enemies, int total_screens, int screen_width, char** temp_lvl, int height, int width, int cell_size)
+{
+	int count[7] = { 0, 0, 0, 0, 0, 0, 0 };
+	if (level == 1)
+	{
+		count[0] = 4;
+		count[1] = 5;
+		count[2] = 6;
+	}
+	else if (level == 2)
+	{
+		count[3] = 10;
+		count[4] = 4;
+		count[5] = 8;
+	}
+	else
+	{
+		count[6] = 10;
+		count[5] = 8;
+		count[3] = 10;
+		count[2] = 7;
+		count[1] = 5;
+	}
+
+	const int shooter_screen[4] = { 1, 2, 3, 4 };
+	const int shooter_col[4] = { 8, 9, 13, 9 };
+	const int shooter_row[4] = { 8, 7, 5, 7 };
+	const int fish_screen[10] = { 0, 0, 0, 0, 0, 3, 3, 3, 3, 3 };
+	const int fish_col[10] = { 5, 7, 9, 11, 12, 6, 7, 9, 10, 11 };
+
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		en_alive[i] = false;
+		en_screen[i] = -1;
+		en_type[i] = 0;
+		en_dir[i] = 0;
+		en_timer[i] = 0;
+		en_wait[i] = 0;
+		en_x[i] = 0;
+		en_y[i] = 0;
+		en_vx[i] = 0;
+		en_vy[i] = 0;
+		en_health[i] = 10;
+		en_ground[i] = true;
+	}
+
+	int n = 0;
+	int shooters = 0;
+	int fish = 0;
+
+	for (int type = 0; type < 7; type += 1)
+	{
+		for (int k = 0; k < count[type] && n < max_enemies; k += 1)
+		{
+			int i = n;
+			n += 1;
+			int w = enemy_width(type);
+			int h = enemy_height(type);
+
+			en_type[i] = type;
+			en_alive[i] = true;
+			en_ground[i] = true;
+			en_health[i] = (type == 5) ? 20 : 10;
+			en_dir[i] = (random_number(seed, 2) == 0) ? 1 : -1;
+			en_timer[i] = (type == 1) ? (10 + random_number(seed, 20)) : (40 + random_number(seed, 40));
+
+			if (type == 2)
+			{
+				en_screen[i] = random_number(seed, total_screens);
+				en_x[i] = 200 + random_number(seed, screen_width - 400);
+				en_vy[i] = 500 + random_number(seed, 100);
+				en_y[i] = en_vy[i];
+				en_timer[i] = random_number(seed, 90);
+				en_ground[i] = false;
+			}
+			else if (type == 4)
+			{
+				int s = shooters % 4;
+				shooters += 1;
+				en_screen[i] = shooter_screen[s];
+				en_x[i] = shooter_col[s] * cell_size + (cell_size - w) / 2;
+				en_y[i] = shooter_row[s] * cell_size - h;
+				en_timer[i] = 60 + random_number(seed, 60);
+			}
+			else if (type == 6)
+			{
+				int f = fish % 10;
+				fish += 1;
+				en_screen[i] = fish_screen[f];
+				en_x[i] = fish_col[f] * cell_size + (cell_size - w) / 2;
+				en_y[i] = 790;
+				en_timer[i] = 40 + random_number(seed, 120);
+			}
+			else
+			{
+				bool found = false;
+				for (int attempt = 0; attempt < 120 && !found; attempt += 1)
+				{
+					int screen = random_number(seed, total_screens);
+					int col = 2 + random_number(seed, width - 4);
+					if (screen == 0 && col < 6)
+						continue;
+
+					load_screen(temp_lvl, level, screen, height, width);
+					int row = find_ground_row(temp_lvl, col, height);
+					if (row >= 0)
+					{
+						found = true;
+						en_screen[i] = screen;
+						en_x[i] = col * cell_size + (cell_size - w) / 2;
+						en_y[i] = row * cell_size - h;
+					}
+				}
+				if (!found)
+				{
+					en_screen[i] = total_screens - 1;
+					en_x[i] = 5 * cell_size;
+					en_y[i] = 11 * cell_size - h;
+				}
+			}
+		}
+	}
+
+	if (level == 1)
+	{
+		for (int i = 0; i < n; i += 1)
+		{
+			en_alive[i] = false;
+			en_wait[i] = 1 + i * 120;
+		}
+	}
+	return n;
+}
+
+// Returns 0 = moved, 1 = hit wall/edge, 2 = falling
+int walk_enemy(char** lvl, int i, float en_x[], float en_y[], int en_dir[], bool en_alive[], int w, int h, float speed, int screen_width, int height, int width, int cell_size)
+{
+	bool supported = is_solid(lvl, en_x[i] + 4, en_y[i] + h + 1, height, width, cell_size)
+		|| is_solid(lvl, en_x[i] + w - 5, en_y[i] + h + 1, height, width, cell_size);
+	if (!supported)
+	{
+		en_y[i] += 6;
+		if (en_y[i] + h >= height * cell_size - 1)
+			en_alive[i] = false;
+		return 2;
+	}
+
+	float new_x = en_x[i] + en_dir[i] * speed;
+	float lead_x = (en_dir[i] > 0) ? (new_x + w - 1) : new_x;
+	bool blocked = is_solid(lvl, lead_x, en_y[i] + h / 2, height, width, cell_size)
+		|| !is_solid(lvl, lead_x, en_y[i] + h + 1, height, width, cell_size)
+		|| new_x < 0 || new_x > screen_width - w;
+
+	if (blocked)
+		return 1;
+
+	en_x[i] = new_x;
+	return 0;
+}
+
+void enemy_physics(char** lvl, int i, float en_x[], float en_y[], float en_vx[], float en_vy[], bool en_alive[], bool en_ground[], int w, int h, float gravity, int screen_width, int height, int width, int cell_size)
+{
+	if (en_vx[i] != 0)
+	{
+		float new_x = en_x[i] + en_vx[i];
+		float lead_x = (en_vx[i] > 0) ? (new_x + w - 1) : new_x;
+		if (new_x < 0 || new_x > screen_width - w
+			|| is_solid(lvl, lead_x, en_y[i] + 2, height, width, cell_size)
+			|| is_solid(lvl, lead_x, en_y[i] + h - 2, height, width, cell_size))
+		{
+			en_vx[i] = 0;
+		}
+		else
+		{
+			en_x[i] = new_x;
+		}
+	}
+
+	en_vy[i] += gravity;
+	if (en_vy[i] > 16)
+		en_vy[i] = 16;
+	float new_y = en_y[i] + en_vy[i];
+
+	if (en_vy[i] >= 0)
+	{
+		float feet_y = new_y + h;
+		if (is_solid(lvl, en_x[i] + 2, feet_y, height, width, cell_size)
+			|| is_solid(lvl, en_x[i] + w - 3, feet_y, height, width, cell_size))
+		{
+			en_y[i] = ((int)feet_y / cell_size) * cell_size - h;
+			en_vy[i] = 0;
+			en_vx[i] = 0;
+			en_ground[i] = true;
+		}
+		else
+		{
+			en_y[i] = new_y;
+			en_ground[i] = false;
+		}
+	}
+	else
+	{
+		en_ground[i] = false;
+		if (new_y < 0 || is_solid(lvl, en_x[i] + 2, new_y, height, width, cell_size)
+			|| is_solid(lvl, en_x[i] + w - 3, new_y, height, width, cell_size))
+		{
+			en_vy[i] = 0;
+		}
+		else
+		{
+			en_y[i] = new_y;
+		}
+	}
+
+	if (en_y[i] + h >= height * cell_size - 1)
+		en_alive[i] = false;
+}
+
+void update_enemies(char** lvl, int current_screen, float player_x, float player_y, int Pheight, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], int en_dir[], bool en_alive[], bool en_ground[], int en_timer[], long long& seed, int max_enemies, float gravity, int screen_width, int height, int width, int cell_size)
+{
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		if (!en_alive[i] || en_screen[i] != current_screen)
+			continue;
+
+		int type = en_type[i];
+		int w = enemy_width(type);
+		int h = enemy_height(type);
+		float dx = player_x - en_x[i];
+		int toward = (dx < 0) ? -1 : 1;
+		if (dx < 0)
+			dx = -dx;
+
+		float level_gap = (player_y + Pheight) - (en_y[i] + h);
+		if (level_gap < 0)
+			level_gap = -level_gap;
+		bool same_level = level_gap < 40;
+
+		if (type == 0)
+		{
+			if (walk_enemy(lvl, i, en_x, en_y, en_dir, en_alive, w, h, 2, screen_width, height, width, cell_size) == 1)
+				en_dir[i] = -en_dir[i];
+		}
+		else if (type == 1)
+		{
+			enemy_physics(lvl, i, en_x, en_y, en_vx, en_vy, en_alive, en_ground, w, h, gravity, screen_width, height, width, cell_size);
+			if (en_alive[i] && en_ground[i])
+			{
+				en_timer[i] -= 1;
+				if (en_timer[i] <= 0)
+				{
+					en_dir[i] = toward;
+					en_vx[i] = en_dir[i] * 3.5;
+					en_vy[i] = -13;
+					en_ground[i] = false;
+					en_timer[i] = 20 + random_number(seed, 25);
+				}
+			}
+		}
+		else if (type == 2)
+		{
+			float new_x = en_x[i] + en_dir[i] * 2;
+			if (new_x < 0 || new_x > screen_width - w)
+				en_dir[i] = -en_dir[i];
+			else
+				en_x[i] = new_x;
+			en_timer[i] += 1;
+			en_y[i] = en_vy[i] + 60 * sin(en_timer[i] * 6.2832 / 90);
+		}
+		else if (type == 3)
+		{
+			enemy_physics(lvl, i, en_x, en_y, en_vx, en_vy, en_alive, en_ground, w, h, gravity, screen_width, height, width, cell_size);
+			if (en_alive[i] && en_ground[i])
+			{
+				if (en_timer[i] > 0)
+					en_timer[i] -= 1;
+				bool near_player = same_level && dx < 6 * cell_size;
+				float speed = near_player ? 5 : 2;
+				if (near_player)
+					en_dir[i] = toward;
+
+				if (near_player && dx < 3 * cell_size && en_timer[i] <= 0)
+				{
+					en_vx[i] = 7 * toward;
+					en_vy[i] = -12;
+					en_ground[i] = false;
+					en_timer[i] = 90;
+				}
+				else if (walk_enemy(lvl, i, en_x, en_y, en_dir, en_alive, w, h, speed, screen_width, height, width, cell_size) == 1 && !near_player)
+				{
+					en_dir[i] = -en_dir[i];
+				}
+			}
+		}
+		else if (type == 4)
+		{
+			en_dir[i] = toward;
+		}
+		else if (type == 5)
+		{
+			bool charge = same_level && dx < 4 * cell_size;
+			if (charge)
+				en_dir[i] = toward;
+			float speed = charge ? 3 : 1.5;
+			if (walk_enemy(lvl, i, en_x, en_y, en_dir, en_alive, w, h, speed, screen_width, height, width, cell_size) == 1 && !charge)
+				en_dir[i] = -en_dir[i];
+		}
+		else if (type == 6)
+		{
+			en_dir[i] = toward;
+			if (en_ground[i])
+			{
+				en_timer[i] -= 1;
+				if (en_timer[i] <= 0)
+				{
+					en_ground[i] = false;
+					en_vy[i] = -16;
+					en_vx[i] = 0;
+				}
+			}
+			else
+			{
+				en_y[i] += en_vy[i];
+				en_vy[i] += 0.8;
+				if (en_y[i] >= 790)
+				{
+					en_y[i] = 790;
+					en_vy[i] = 0;
+					en_ground[i] = true;
+					en_timer[i] = 80 + random_number(seed, 80);
+				}
+			}
+		}
+	}
+}
+
+void apply_damage(int i, int damage, int en_type[], int en_health[], bool en_alive[], int& score)
+{
+	en_health[i] -= damage;
+	if (en_health[i] <= 0)
+	{
+		en_alive[i] = false;
+		score += enemy_points(en_type[i]);
+	}
+}
+
+bool hit_enemies(int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], int max_enemies, float rx, float ry, float rw, float rh, int damage, int& score)
+{
+	bool hit = false;
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		if (en_alive[i] && en_screen[i] == current_screen
+			&& rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
+		{
+			hit = true;
+			apply_damage(i, damage, en_type, en_health, en_alive, score);
+		}
+	}
+	return hit;
+}
+
+bool whip_hit_enemies(int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], bool whip_hit[], int max_enemies, float rx, float ry, float rw, float rh, int damage, int& score)
+{
+	bool hit = false;
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		if (en_alive[i] && en_screen[i] == current_screen && !whip_hit[i]
+			&& rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
+		{
+			hit = true;
+			whip_hit[i] = true;
+			apply_damage(i, damage, en_type, en_health, en_alive, score);
+		}
+	}
+	return hit;
+}
+
+bool bullet_hit_enemies(int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], int max_enemies, float rx, float ry, float rw, float rh, int damage, int& score)
+{
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		if (en_alive[i] && en_screen[i] == current_screen
+			&& rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
+		{
+			// Crawlers and jumpers are immune to bullets (use whip or grenades)
+			if (en_type[i] != 0 && en_type[i] != 1)
+				apply_damage(i, damage, en_type, en_health, en_alive, score);
+			return true;
+		}
+	}
+	return false;
+}
+
+bool touching_enemy(int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], bool en_alive[], int max_enemies, float rx, float ry, float rw, float rh)
+{
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		if (en_alive[i] && en_screen[i] == current_screen
+			&& rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
+			return true;
+	}
+	return false;
+}
+
+int touching_index(int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], bool en_alive[], int max_enemies, float rx, float ry, float rw, float rh)
+{
+	int found = -1;
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		if (en_alive[i] && en_screen[i] == current_screen
+			&& rects_overlap(rx, ry, rw, rh, en_x[i], en_y[i], enemy_width(en_type[i]), enemy_height(en_type[i])))
+		{
+			if (found < 0 || enemy_damage(en_type[i]) > enemy_damage(en_type[found]))
+				found = i;
+		}
+	}
+	return found;
+}
+
+void draw_enemies(RenderWindow& window, Sprite enemySprite[], int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_dir[], bool en_alive[], int max_enemies)
+{
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		if (en_alive[i] && en_screen[i] == current_screen)
+		{
+			int t = en_type[i];
+			bool face_right = (t == 2) ? (en_dir[i] <= 0) : (en_dir[i] > 0);
+			enemySprite[t].setScale(face_right ? 1 : -1, 1);
+			enemySprite[t].setPosition(face_right ? en_x[i] : (en_x[i] + enemy_width(t)), en_y[i]);
+			window.draw(enemySprite[t]);
+		}
+	}
+}
+
+void clear_shots(bool shot_active[], int max_shots)
+{
+	for (int i = 0; i < max_shots; i += 1)
+		shot_active[i] = false;
+}
+
+void add_shot(float shot_x[], float shot_y[], float shot_vx[], int shot_kind[], bool shot_active[], int max_shots, float x, float y, float vx, int kind)
+{
+	for (int i = 0; i < max_shots; i += 1)
+	{
+		if (!shot_active[i])
+		{
+			shot_active[i] = true;
+			shot_x[i] = x;
+			shot_y[i] = y;
+			shot_vx[i] = vx;
+			shot_kind[i] = kind;
+			return;
+		}
+	}
+}
+
+void enemy_fire(int current_screen, float player_x, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], bool en_alive[], bool en_ground[], int en_timer[], int max_enemies, float shot_x[], float shot_y[], float shot_vx[], int shot_kind[], bool shot_active[], int max_shots)
+{
+	for (int i = 0; i < max_enemies; i += 1)
+	{
+		if (!en_alive[i] || en_screen[i] != current_screen)
+			continue;
+		int dir = (player_x < en_x[i]) ? -1 : 1;
+
+		if (en_type[i] == 4)
+		{
+			en_timer[i] -= 1;
+			if (en_timer[i] <= 0)
+			{
+				float x = (dir < 0) ? (en_x[i] - 24) : (en_x[i] + enemy_width(4));
+				add_shot(shot_x, shot_y, shot_vx, shot_kind, shot_active, max_shots, x, en_y[i] + 24, 6 * dir, 0);
+				en_timer[i] = 90;
+			}
+		}
+		else if (en_type[i] == 6 && !en_ground[i] && en_vx[i] == 0 && en_vy[i] >= 0)
+		{
+			add_shot(shot_x, shot_y, shot_vx, shot_kind, shot_active, max_shots, en_x[i] + 8, en_y[i] + 8, 5 * dir, 1);
+			en_vx[i] = 1;
+		}
+	}
+}
+
+void update_enemy_shots(char** lvl, float shot_x[], float shot_y[], float shot_vx[], int shot_kind[], bool shot_active[], int max_shots, int screen_width, int height, int width, int cell_size)
+{
+	for (int i = 0; i < max_shots; i += 1)
+	{
+		if (shot_active[i])
+		{
+			shot_x[i] += shot_vx[i];
+			int w = (shot_kind[i] == 1) ? 16 : 24;
+			int h = (shot_kind[i] == 1) ? 16 : 8;
+			float lead_x = (shot_vx[i] > 0) ? (shot_x[i] + w) : shot_x[i];
+
+			if (lead_x < 0 || lead_x >= screen_width || is_solid(lvl, lead_x, shot_y[i] + h / 2, height, width, cell_size))
+				shot_active[i] = false;
+		}
+	}
+}
+
+void draw_enemy_shots(RenderWindow& window, Sprite shotSprite[], float shot_x[], float shot_y[], float shot_vx[], int shot_kind[], bool shot_active[], int max_shots)
+{
+	for (int i = 0; i < max_shots; i += 1)
+	{
+		if (shot_active[i])
+		{
+			int k = shot_kind[i];
+			bool normal = (shot_vx[i] > 0 || k == 1);
+			shotSprite[k].setScale(normal ? 1 : -1, 1);
+			shotSprite[k].setPosition(normal ? shot_x[i] : (shot_x[i] + 24), shot_y[i]);
+			window.draw(shotSprite[k]);
+		}
+	}
+}
+
+// ---------------------------------------------------------------
+// WEAPONS AND PROJECTILES
+// 1 = whip, 2 = magnum, 3 = grenade
+// ---------------------------------------------------------------
+
+void switch_weapon(int& weapon)
+{
+	if (Keyboard::isKeyPressed(Keyboard::Num1))
+		weapon = 1;
+	if (Keyboard::isKeyPressed(Keyboard::Num2))
+		weapon = 2;
+	if (Keyboard::isKeyPressed(Keyboard::Num3))
+		weapon = 3;
+}
+
+void fire_weapon(int weapon, bool& prev_fire, int& magnum_ammo, int& grenade_ammo, int& whip_timer, float bullet_x[], float bullet_y[], float bullet_dir[], bool bullet_active[], int max_bullets, float grenade_x[], float grenade_y[], float grenade_vx[], float grenade_vy[], bool grenade_active[], int max_grenades, float player_x, float player_y, bool facingRight, int Pwidth, int Pheight)
+{
+	bool fire = Keyboard::isKeyPressed(Keyboard::X);
+	if (fire && !prev_fire)
+	{
+		if (weapon == 1 && whip_timer == 0)
+		{
+			whip_timer = 12;
+		}
+		else if (weapon == 2 && magnum_ammo > 0)
+		{
+			for (int i = 0; i < max_bullets; i += 1)
+			{
+				if (!bullet_active[i])
+				{
+					bullet_active[i] = true;
+					bullet_y[i] = player_y + Pheight * 45 / 100;
+					bullet_dir[i] = facingRight ? 1 : -1;
+					bullet_x[i] = facingRight ? (player_x + Pwidth) : (player_x - 16);
+					magnum_ammo -= 1;
+					break;
+				}
+			}
+		}
+		else if (weapon == 3 && grenade_ammo > 0)
+		{
+			for (int i = 0; i < max_grenades; i += 1)
+			{
+				if (!grenade_active[i])
+				{
+					grenade_active[i] = true;
+					grenade_x[i] = player_x + Pwidth / 2 - 8;
+					grenade_y[i] = player_y + 36;
+					grenade_vy[i] = -10;
+					grenade_vx[i] = facingRight ? 9 : -9;
+					grenade_ammo -= 1;
+					break;
+				}
+			}
+		}
+	}
+	prev_fire = fire;
+}
+
+void update_bullets(char** lvl, float bullet_x[], float bullet_y[], float bullet_dir[], bool bullet_active[], int max_bullets, float bullet_speed, int screen_width, int height, int width, int cell_size)
+{
+	for (int i = 0; i < max_bullets; i += 1)
+	{
+		if (bullet_active[i])
+		{
+			bullet_x[i] += bullet_dir[i] * bullet_speed;
+			float hit_x = (bullet_dir[i] > 0) ? (bullet_x[i] + 16) : bullet_x[i];
+			if (hit_x < 0 || hit_x >= screen_width || is_solid(lvl, hit_x, bullet_y[i] + 4, height, width, cell_size))
+				bullet_active[i] = false;
+		}
+	}
+}
+
+void update_grenades(char** lvl, float grenade_x[], float grenade_y[], float grenade_vx[], float grenade_vy[], bool grenade_active[], int max_grenades, float gravity, int screen_width, int height, int width, int cell_size, int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], int max_enemies, int& score)
+{
+	for (int i = 0; i < max_grenades; i += 1)
+	{
+		if (grenade_active[i])
+		{
+			grenade_x[i] += grenade_vx[i];
+			grenade_y[i] += grenade_vy[i];
+			grenade_vy[i] += gravity;
+
+			float cx = grenade_x[i] + 8;
+			float cy = grenade_y[i] + 8;
+			bool hit_enemy = touching_enemy(current_screen, en_type, en_screen, en_x, en_y, en_alive, max_enemies, grenade_x[i], grenade_y[i], 16, 16);
+
+			if (cx < 0 || cx >= screen_width || is_solid(lvl, cx, cy, height, width, cell_size) || hit_enemy)
+			{
+				grenade_active[i] = false;
+				hit_enemies(current_screen, en_type, en_screen, en_x, en_y, en_health, en_alive, max_enemies, cx - 100, cy - 100, 200, 200, 40, score);
+			}
+		}
+	}
+}
+
+void draw_projectiles(RenderWindow& window, Sprite& bulletSprite, Sprite& grenadeSprite, float bullet_x[], float bullet_y[], bool bullet_active[], int max_bullets, float grenade_x[], float grenade_y[], bool grenade_active[], int max_grenades)
+{
+	for (int i = 0; i < max_bullets; i += 1)
+	{
+		if (bullet_active[i])
+		{
+			bulletSprite.setPosition(bullet_x[i], bullet_y[i]);
+			window.draw(bulletSprite);
+		}
+	}
+	for (int i = 0; i < max_grenades; i += 1)
+	{
+		if (grenade_active[i])
+		{
+			grenadeSprite.setPosition(grenade_x[i], grenade_y[i]);
+			window.draw(grenadeSprite);
+		}
+	}
+}
+
+// ---------------------------------------------------------------
+// PICKUPS, EXIT, DAMAGE & SCREENS
+// ---------------------------------------------------------------
+
+void add_pickup(int pk_kind[], int pk_screen[], float pk_x[], float pk_y[], bool pk_active[], int pk_timer[], int max_pickups, int kind, int screen, float x, float y, int timer)
 {
 	for (int i = 0; i < max_pickups; i += 1)
 	{
@@ -2040,82 +1356,40 @@ void add_pickup(int pk_kind[], int pk_screen[], float pk_x[], float pk_y[], bool
 	}
 }
 
-// the five pickups of a level: ammo, health, damage boost, time dilation, double jump
-// (screen, column, row of the girder they lie on)
-void place_level_pickups(const int level, int pk_kind[], int pk_screen[], float pk_x[], float pk_y[], bool pk_active[], int pk_timer[], const int max_pickups, const int cell_size)
+void place_level_pickups(int level, int pk_kind[], int pk_screen[], float pk_x[], float pk_y[], bool pk_active[], int pk_timer[], int max_pickups, int cell_size)
 {
 	for (int i = 0; i < max_pickups; i += 1)
-	{
 		pk_active[i] = false;
-	}
 
-	int screen[5];
-	int col[5];
-	int row[5];
+	const int screens[3][5] = {
+		{ 0, 2, 1, 1, 3 },
+		{ 0, 2, 3, 1, 4 },
+		{ 2, 1, 4, 3, 5 }
+	};
+	const int cols[3][5] = {
+		{ 9,  9,  12, 8,  11 },
+		{ 14, 14, 12, 2,  10 },
+		{ 9,  9,  12, 14, 5 }
+	};
+	const int rows[3][5] = {
+		{ 11, 11, 8, 10, 5 },
+		{ 5,  10, 5, 11, 7 },
+		{ 7,  4,  6, 11, 8 }
+	};
 
-	if (level == 1)
-	{
-		int s[5] = { 0, 2, 1, 1, 3 };
-		int c[5] = { 9, 9, 12, 8, 11 };
-		int r[5] = { 11, 11, 8, 10, 5 };
-		for (int k = 0; k < 5; k += 1)
-		{
-			screen[k] = s[k];
-			col[k] = c[k];
-			row[k] = r[k];
-		}
-	}
-	else if (level == 2)
-	{
-		int s[5] = { 0, 2, 3, 1, 4 };
-		int c[5] = { 14, 14, 12, 2, 10 };
-		int r[5] = { 5, 10, 5, 11, 7 };
-		for (int k = 0; k < 5; k += 1)
-		{
-			screen[k] = s[k];
-			col[k] = c[k];
-			row[k] = r[k];
-		}
-	}
-	else
-	{
-		int s[5] = { 2, 1, 4, 3, 5 };
-		int c[5] = { 9, 9, 12, 14, 5 };
-		int r[5] = { 7, 4, 6, 11, 8 };
-		for (int k = 0; k < 5; k += 1)
-		{
-			screen[k] = s[k];
-			col[k] = c[k];
-			row[k] = r[k];
-		}
-	}
-
-	// kinds 0 to 4 in this order
+	int idx = level - 1;
 	for (int k = 0; k < 5; k += 1)
-	{
-		add_pickup(pk_kind, pk_screen, pk_x, pk_y, pk_active, pk_timer, max_pickups, k, screen[k], col[k] * cell_size + 16, row[k] * cell_size - 32, -1);
-	}
+		add_pickup(pk_kind, pk_screen, pk_x, pk_y, pk_active, pk_timer, max_pickups, k, screens[idx][k], cols[idx][k] * cell_size + 16, rows[idx][k] * cell_size - 32, -1);
 }
 
-// finds a random place to stand on the current screen: a solid, non-crumbling cell with free space above it
-bool find_standable_spot(char** lvl, long long& seed, const int height, const int width, const int cell_size, float& x, float& y)
+bool find_standable_spot(char** lvl, long long& seed, int height, int width, int cell_size, float& x, float& y)
 {
 	for (int attempt = 0; attempt < 40; attempt += 1)
 	{
 		int col = 2 + random_number(seed, width - 4);
-		int candidates[14];
-		int number = 0;
-		for (int row = 2; row < height; row += 1)
+		int row = find_ground_row(lvl, col, height);
+		if (row >= 0)
 		{
-			if (is_solid_char(lvl[row][col]) && lvl[row][col] != 'C' && lvl[row - 1][col] == ' ' && lvl[row - 2][col] == ' ')
-			{
-				candidates[number] = row;
-				number += 1;
-			}
-		}
-		if (number > 0)
-		{
-			int row = candidates[random_number(seed, number)];
 			x = col * cell_size + 16;
 			y = row * cell_size - 32;
 			return true;
@@ -2124,16 +1398,12 @@ bool find_standable_spot(char** lvl, long long& seed, const int height, const in
 	return false;
 }
 
-// timed pickups (the health regeneration) vanish when their timer runs out;
-// touching a pickup on the current screen collects it
-void update_pickups(const int current_screen, const float player_x, const float player_y, const int Pwidth, const int Pheight, int pk_kind[], int pk_screen[], float pk_x[], float pk_y[], bool pk_active[], int pk_timer[], const int max_pickups, int& magnum_ammo, int& grenade_ammo, int& health, const int max_health, int& extra_hp, int& boost_timer, int& slow_timer, bool& double_jump_on, int& shield_timer)
+void update_pickups(int current_screen, float player_x, float player_y, int Pwidth, int Pheight, int pk_kind[], int pk_screen[], float pk_x[], float pk_y[], bool pk_active[], int pk_timer[], int max_pickups, int& magnum_ammo, int& grenade_ammo, int& health, int max_health, int& extra_hp, int& boost_timer, int& slow_timer, bool& double_jump_on, int& shield_timer)
 {
 	for (int i = 0; i < max_pickups; i += 1)
 	{
 		if (!pk_active[i])
-		{
 			continue;
-		}
 
 		if (pk_timer[i] > 0)
 		{
@@ -2155,17 +1425,11 @@ void update_pickups(const int current_screen, const float player_x, const float 
 				magnum_ammo = 10;
 				grenade_ammo = 3;
 			}
-			else if (kind == 1)
+			else if (kind == 1 && health < max_health)
 			{
-				// +30 health (extra health from a saved life above the maximum is left alone)
-				if (health < max_health)
-				{
-					health += 30;
-					if (health > max_health)
-					{
-						health = max_health;
-					}
-				}
+				health += 30;
+				if (health > max_health)
+					health = max_health;
 			}
 			else if (kind == 2)
 			{
@@ -2179,127 +1443,55 @@ void update_pickups(const int current_screen, const float player_x, const float 
 			{
 				double_jump_on = true;
 			}
-			else
+			else if (kind == 5)
 			{
-				// health regeneration: +100 health, the part that does not fit is saved for the next life,
-				// and damage is reduced by 75% for 4 seconds
-				int room = max_health - health;
-				if (room < 0)
-				{
-					room = 0;
-				}
-				int heal = 100;
-				if (heal > room)
-				{
-					heal = room;
-				}
+				int room = (max_health > health) ? (max_health - health) : 0;
+				int heal = (100 > room) ? room : 100;
 				health += heal;
 				extra_hp += 100 - heal;
 				if (extra_hp > 100)
-				{
 					extra_hp = 100;
-				}
 				shield_timer = 240;
 			}
 		}
 	}
 }
 
-void draw_pickups(RenderWindow& window, Sprite pickupSprite[], const int current_screen, int pk_kind[], int pk_screen[], float pk_x[], float pk_y[], bool pk_active[], const int max_pickups)
+void draw_pickups(RenderWindow& window, Sprite pickupSprite[], int current_screen, int pk_kind[], int pk_screen[], float pk_x[], float pk_y[], bool pk_active[], int max_pickups)
 {
 	for (int i = 0; i < max_pickups; i += 1)
 	{
 		if (pk_active[i] && pk_screen[i] == current_screen)
 		{
-			int picture = pk_kind[i];
-			if (picture == 5)
-			{
-				picture = 1;
-			}
+			int picture = (pk_kind[i] == 5) ? 1 : pk_kind[i];
 			pickupSprite[picture].setPosition(pk_x[i], pk_y[i]);
 			window.draw(pickupSprite[picture]);
 		}
 	}
 }
 
-// ---------------------------------------------------------------
-// LEVEL EXIT AND DAMAGE
-// ---------------------------------------------------------------
-
-// true if the player touches an exit cell ('E')
-bool touching_exit(char** lvl, const float player_x, const float player_y, const int Pwidth, const int Pheight, const int height, const int width, const int cell_size)
+bool touching_exit(char** lvl, float player_x, float player_y, int Pwidth, int Pheight, int height, int width, int cell_size)
 {
 	for (int r = 0; r < height; r += 1)
 	{
 		for (int c = 0; c < width; c += 1)
 		{
-			if (lvl[r][c] == 'E' && rects_overlap(player_x, player_y, Pwidth, Pheight, c * cell_size, r * cell_size, cell_size, cell_size))
-			{
+			if (lvl[r][c] == 'E'
+				&& rects_overlap(player_x, player_y, Pwidth, Pheight, c * cell_size, r * cell_size, cell_size, cell_size))
 				return true;
-			}
 		}
 	}
 	return false;
 }
 
-// damage after the health regeneration shield (75% less while it lasts)
-int reduced_damage(const int amount, const int shield_timer)
+int reduced_damage(int amount, int shield_timer)
 {
-	if (shield_timer > 0)
-	{
-		int reduced = amount / 4;
-		if (reduced < 1)
-		{
-			reduced = 1;
-		}
-		return reduced;
-	}
-	return amount;
+	if (shield_timer <= 0)
+		return amount;
+	return (amount / 4 < 1) ? 1 : (amount / 4);
 }
 
-// ---------------------------------------------------------------
-// GAME OVER / YOU WIN screens, written with the HUD font
-// ---------------------------------------------------------------
-
-// draws a line of text in the middle of the window, y is in screen pixels
-void draw_centered_text(RenderWindow& window, Sprite& hud, const char text[], const int y, const int screen_width)
-{
-	int length = 0;
-	while (text[length] != '\0')
-	{
-		length += 1;
-	}
-	float x = (screen_width - length * 32) / 2;
-	draw_hud_text(window, hud, text, 0, 0, x, y);
-}
-
-void draw_end_screen(RenderWindow& window, Sprite& hud, const int screen_width, const bool won, const int score)
-{
-	if (won)
-	{
-		draw_centered_text(window, hud, "YOU WIN", 280, screen_width);
-	}
-	else
-	{
-		draw_centered_text(window, hud, "GAME OVER", 280, screen_width);
-	}
-
-	char line[40];
-	line[0] = '\0';
-	append_text(line, "SCORE ");
-	append_number(line, score);
-	draw_centered_text(window, hud, line, 380, screen_width);
-	draw_centered_text(window, hud, "PRESS R TO PLAY AGAIN", 480, screen_width);
-	draw_centered_text(window, hud, "PRESS ESCAPE TO QUIT", 540, screen_width);
-}
-
-// ---------------------------------------------------------------
-// SCREENS (flip-screen scrolling)
-// ---------------------------------------------------------------
-
-// if the player walks off the left or right edge, switch to the neighbouring screen.
-// returns true when the screen changed so the caller can load the new layout.
-bool check_screen_change(float& player_x, int& current_screen, const int total_screens, const int screen_width, const int Pwidth)
+bool check_screen_change(float& player_x, int& current_screen, int total_screens, int screen_width, int Pwidth)
 {
 	if (Keyboard::isKeyPressed(Keyboard::Right) && player_x >= screen_width - Pwidth && current_screen < total_screens - 1)
 	{
@@ -2317,14 +1509,126 @@ bool check_screen_change(float& player_x, int& current_screen, const int total_s
 }
 
 // ---------------------------------------------------------------
-// PLAYER ANIMATION
-// Quinn is drawn from one picture, Data/player_sheet.png, and every pose is chosen with setTextureRect.
-// Row 1 (y 0, cells 18 x 32): 0 idle, 1-6 run cycle.
-// Row 2 (y 32, cells 18 x 32): 0 jump up, 1 falling, 2-3 climbing, 4 hurt, 5 whip wind-up, 6 arm out (whip lash or shot), 7 whip follow-through.
-// Row 3 (y 64, cells 18 x 16): 0 crouch, 1 crouch attack, 2 crouch hurt.
-// Drawn at scale 3, so one cell is 54 x 96 pixels (the player box). A negative scale mirrors it for facing left.
+// HUD AND PLAYER SPRITE RENDERING
 // ---------------------------------------------------------------
-void draw_player(RenderWindow& window, Sprite& sheet, const float player_x, const float player_y, const bool facingRight, const bool ducking, const bool climbing, const bool onGround, const bool moving, const bool climb_moving, const float velocityY, const int anim_counter, const int whip_timer, const int shoot_timer, const int hurt_timer)
+
+void draw_hud_piece(RenderWindow& window, Sprite& hud, int tx, int ty, int tw, int th, int x, int y, float hud_x, float hud_y)
+{
+	hud.setTextureRect(IntRect(tx, ty, tw, th));
+	hud.setScale(4, 4);
+	hud.setPosition(hud_x + x * 4, hud_y + y * 4);
+	window.draw(hud);
+}
+
+void draw_hud_text(RenderWindow& window, Sprite& hud, const char text[], int x, int y, float hud_x, float hud_y)
+{
+	for (int i = 0; text[i] != '\0'; i += 1)
+	{
+		char c = text[i];
+		int tx = -1;
+		int ty = 0;
+		if (c >= '0' && c <= '9')
+		{
+			tx = (c - '0') * 8;
+			ty = 24;
+		}
+		else if (c >= 'A' && c <= 'O')
+		{
+			tx = (c - 'A' + 1) * 8;
+			ty = 32;
+		}
+		else if (c >= 'P' && c <= 'Z')
+		{
+			tx = (c - 'P') * 8;
+			ty = 40;
+		}
+		else if (c == '-')
+		{
+			tx = 88;
+			ty = 24;
+		}
+
+		if (tx >= 0)
+			draw_hud_piece(window, hud, tx, ty, 8, 8, x + i * 8, y, hud_x, hud_y);
+	}
+}
+
+void draw_hud_number(RenderWindow& window, Sprite& hud, int number, int x_end, int y, float hud_x, float hud_y)
+{
+	char text[12] = "";
+	append_number(text, number);
+	int length = 0;
+	while (text[length] != '\0')
+		length += 1;
+	draw_hud_text(window, hud, text, x_end - length * 8, y, hud_x, hud_y);
+}
+
+void draw_hud(RenderWindow& window, Sprite& hud, Sprite& hudBack, int screen_width, int screen_height, int weapon, int magnum_ammo, int grenade_ammo, int health, int max_health, int time_left, int lives, int defeated, int score, int level)
+{
+	const int strip_height = 28 * 4;
+	float hud_x = (screen_width - 256 * 4) / 2;
+	float hud_y = screen_height - strip_height;
+
+	hudBack.setScale(screen_width, strip_height);
+	hudBack.setPosition(0, hud_y);
+	window.draw(hudBack);
+
+	const int left = 2;
+	const int row1 = 3;
+	const int row2 = 10;
+	const int row3 = 17;
+
+	draw_hud_text(window, hud, "SCORE", left, row1, hud_x, hud_y);
+	draw_hud_piece(window, hud, 24, 16, 8, 8, left + 56, row1, hud_x, hud_y);
+	draw_hud_number(window, hud, magnum_ammo, left + 80, row1, hud_x, hud_y);
+	draw_hud_text(window, hud, "TIME", left + 88, row1, hud_x, hud_y);
+	draw_hud_number(window, hud, time_left, left + 152, row1, hud_x, hud_y);
+	draw_hud_text(window, hud, "P", left + 160, row1, hud_x, hud_y);
+	draw_hud_number(window, hud, lives, left + 176, row1, hud_x, hud_y);
+	draw_hud_piece(window, hud, 40, 16, 8, 8, left + 192, row1, hud_x, hud_y);
+	draw_hud_number(window, hud, defeated, left + 216, row1, hud_x, hud_y);
+
+	draw_hud_number(window, hud, score, left + 48, row2, hud_x, hud_y);
+	draw_hud_piece(window, hud, 32, 16, 8, 8, left + 56, row2, hud_x, hud_y);
+	draw_hud_number(window, hud, grenade_ammo, left + 80, row2, hud_x, hud_y);
+
+	for (int k = 0; k < 3; k += 1)
+	{
+		int tx = k * 16 + ((weapon == k + 1) ? 48 : 0);
+		draw_hud_piece(window, hud, tx, 112, 16, 16, left + 88 + k * 16, 10, hud_x, hud_y);
+	}
+
+	draw_hud_text(window, hud, "P", left + 144, row2, hud_x, hud_y);
+	int filled = (health > 0) ? ((health * 20 + max_health - 1) / max_health) : 0;
+	for (int i = 0; i < 20; i += 1)
+		draw_hud_piece(window, hud, (i < filled) ? 64 : 80, 16, 4, 8, left + 152 + i * 4, row2, hud_x, hud_y);
+
+	draw_hud_text(window, hud, "STAGE", left, row3, hud_x, hud_y);
+	char stage[4] = { '2', '-', (char)('0' + level), '\0' };
+	draw_hud_text(window, hud, stage, left + 56, row3, hud_x, hud_y);
+	draw_hud_text(window, hud, "E", left + 144, row3, hud_x, hud_y);
+}
+
+void draw_centered_text(RenderWindow& window, Sprite& hud, const char text[], int y, int screen_width)
+{
+	int length = 0;
+	while (text[length] != '\0')
+		length += 1;
+	draw_hud_text(window, hud, text, 0, 0, (screen_width - length * 32) / 2, y);
+}
+
+void draw_end_screen(RenderWindow& window, Sprite& hud, int screen_width, bool won, int score)
+{
+	draw_centered_text(window, hud, won ? "YOU WIN" : "GAME OVER", 280, screen_width);
+	char line[40] = "";
+	append_text(line, "SCORE ");
+	append_number(line, score);
+	draw_centered_text(window, hud, line, 380, screen_width);
+	draw_centered_text(window, hud, "PRESS R TO PLAY AGAIN", 480, screen_width);
+	draw_centered_text(window, hud, "PRESS ESCAPE TO QUIT", 540, screen_width);
+}
+
+void draw_player(RenderWindow& window, Sprite& sheet, float player_x, float player_y, bool facingRight, bool ducking, bool climbing, bool onGround, bool moving, bool climb_moving, float velocityY, int anim_counter, int whip_timer, int shoot_timer, int hurt_timer)
 {
 	int col = 0;
 	int y = 0;
@@ -2335,45 +1639,29 @@ void draw_player(RenderWindow& window, Sprite& sheet, const float player_x, cons
 		y = 64;
 		cell_h = 16;
 		if (hurt_timer > 45)
-		{
 			col = 2;
-		}
 		else if (whip_timer > 0 || shoot_timer > 0)
-		{
 			col = 1;
-		}
 	}
 	else if (hurt_timer > 45)
 	{
-		// the first frames after a hit
 		y = 32;
 		col = 4;
 	}
 	else if (climbing)
 	{
 		y = 32;
-		col = 2;
-		if (climb_moving)
-		{
-			col = 2 + (anim_counter / 8) % 2;
-		}
+		col = climb_moving ? (2 + (anim_counter / 8) % 2) : 2;
 	}
 	else if (whip_timer > 0)
 	{
-		// the whip swing: wind-up, lash, follow-through (the whip picture follows the same timer)
 		y = 32;
 		if (whip_timer > 6)
-		{
 			col = 5;
-		}
 		else if (whip_timer > 2)
-		{
 			col = 6;
-		}
 		else
-		{
 			col = 7;
-		}
 	}
 	else if (shoot_timer > 0)
 	{
@@ -2383,36 +1671,23 @@ void draw_player(RenderWindow& window, Sprite& sheet, const float player_x, cons
 	else if (!onGround)
 	{
 		y = 32;
-		col = 0;
-		if (velocityY >= 0)
-		{
-			col = 1;
-		}
+		col = (velocityY >= 0) ? 1 : 0;
 	}
 	else if (moving)
 	{
-		// run cycle: 6 frames, a new frame every 4 game frames
 		col = 1 + (anim_counter / 4) % 6;
 	}
 
 	sheet.setTextureRect(IntRect(col * 18, y, 18, cell_h));
-	if (facingRight)
-	{
-		sheet.setScale(3, 3);
-		sheet.setPosition(player_x, player_y);
-	}
-	else
-	{
-		// a negative scale mirrors the picture, so its position is the right edge of the player box
-		sheet.setScale(-3, 3);
-		sheet.setPosition(player_x + 54, player_y);
-	}
+	sheet.setScale(facingRight ? 3 : -3, 3);
+	sheet.setPosition(facingRight ? player_x : (player_x + 54), player_y);
 	window.draw(sheet);
 }
 
 // ---------------------------------------------------------------
-// MAIN
+// MAIN GAME LOOP
 // ---------------------------------------------------------------
+
 int main()
 {
 	const int screen_x = 1136;
@@ -2421,18 +1696,13 @@ int main()
 	window.setVerticalSyncEnabled(true);
 	window.setFramerateLimit(60);
 
-	// level specifics
 	const int cell_size = 64;
 	const int height = 14;
 	const int width = 18;
-	char** lvl;
-
-	// the level being played (1 to 3), its number of screens, and the screen the player is on
 	int level = 1;
 	int total_screens = 4;
 	int current_screen = 0;
 
-	// one background for every level
 	Texture bgTexture[3];
 	Sprite bgSprite;
 	const char* bg_file[3] = { "Data/bg.png", "Data/bg_port.png", "Data/bg_jungle.png" };
@@ -2440,18 +1710,22 @@ int main()
 	{
 		if (!bgTexture[i].loadFromFile(bg_file[i]))
 		{
-			cout << "Could not load " << bg_file[i] << " (run the game from the folder that contains Data/)" << endl;
+			cout << "Could not load " << bg_file[i] << endl;
 			return 1;
 		}
 	}
 	bgSprite.setTexture(bgTexture[0]);
 	bgSprite.setPosition(0, 0);
 
-	// one picture for every kind of tile (see tile_number)
 	const int num_tiles = 14;
 	Texture tileTexture[num_tiles];
 	Sprite tileSprite[num_tiles];
-	const char* tile_file[num_tiles] = { "Data/block1.png", "Data/girder_h.png", "Data/girder_v.png", "Data/girder_crumble.png", "Data/container.png", "Data/mesh.png", "Data/rock.png", "Data/girder_hazard.png", "Data/ladder.png", "Data/exit.png", "Data/vine.png", "Data/vine_swing.png", "Data/water.png", "Data/waterfall.png" };
+	const char* tile_file[num_tiles] = {
+		"Data/block1.png", "Data/girder_h.png", "Data/girder_v.png", "Data/girder_crumble.png",
+		"Data/container.png", "Data/mesh.png", "Data/rock.png", "Data/girder_hazard.png",
+		"Data/ladder.png", "Data/exit.png", "Data/vine.png", "Data/vine_swing.png",
+		"Data/water.png", "Data/waterfall.png"
+	};
 	for (int i = 0; i < num_tiles; i += 1)
 	{
 		if (!tileTexture[i].loadFromFile(tile_file[i]))
@@ -2462,22 +1736,15 @@ int main()
 		tileSprite[i].setTexture(tileTexture[i]);
 	}
 
-	// music initialisation
 	Music lvlMusic;
-
 	if (!lvlMusic.openFromFile("Data/mus.ogg"))
-	{
 		cout << "Could not load Data/mus.ogg (game will run without music)" << endl;
-	}
 	lvlMusic.setVolume(20);
 	lvlMusic.play();
 	lvlMusic.setLoop(true);
 
-	// player data
 	float player_x = 100;
 	float player_y = 500;
-
-	// last safe spot (standing on a girder): the player comes back here after falling into a pit
 	float safe_x = 100;
 	float safe_y = 608;
 	int safe_screen = 0;
@@ -2486,84 +1753,63 @@ int main()
 	const float speed = 5;
 	const float jump_speed = -18;
 	const float climb_speed = 4;
+	const float terminal_velocity = 20;
+	const int stand_height = 96;
+	const int duck_height = 48;
+	const int player_width = 54;
+	int player_height = stand_height;
 
 	bool onGround = false;
 	bool facingRight = true;
 	bool ducking = false;
 	bool climbing = false;
-
 	float velocityY = 0;
-	float terminal_Velocity = 20;
 
-	const int StandHeight = 96;
-	const int DuckHeight = 48;
-	int PlayerHeight = StandHeight;
-	const int PlayerWidth = 54;
-
-	// double jump (a pickup) and swinging on a swing vine
 	bool double_jump_on = false;
 	bool used_double = false;
 	bool jump_prev = false;
+	bool swinging = false;
 	float jump_energy = 100;
 	float jump_cost = 0;
-	bool swinging = false;
 	float swing_anchor_x = 0;
 	float swing_base_y = 0;
 	float swing_len = 0;
 	float swing_dx = 0;
 	int swing_frames = 0;
 
-	// weapons: 1 = laser whip, 2 = .44 magnum, 3 = grenades
 	int weapon = 1;
 	int magnum_ammo = 10;
 	int grenade_ammo = 3;
-	bool prev_fire = false;
 	int whip_timer = 0;
-
-	// health, and the effects of the power-ups (timers count frames, 60 per second)
+	bool prev_fire = false;
 	int health = 100;
-	const int max_health = 100;
 	int extra_hp = 0;
 	int boost_timer = 0;
 	int slow_timer = 0;
 	int shield_timer = 0;
+	const int max_health = 100;
 
 	const int max_bullets = 10;
+	const int max_grenades = 3;
 	float bullet_x[max_bullets];
 	float bullet_y[max_bullets];
 	float bullet_dir[max_bullets];
-	bool bullet_active[max_bullets];
-
-	const int max_grenades = 3;
+	bool bullet_active[max_bullets] = { false };
 	float grenade_x[max_grenades];
 	float grenade_y[max_grenades];
 	float grenade_vx[max_grenades];
 	float grenade_vy[max_grenades];
-	bool grenade_active[max_grenades];
+	bool grenade_active[max_grenades] = { false };
 
-	for (int i = 0; i < max_bullets; i += 1)
+	Texture bulletTexture, grenadeTexture, whipTexture, hudTexture, hudBackTexture;
+	Sprite bulletSprite, grenadeSprite, whipSprite, hud, hudBack;
+	if (!bulletTexture.loadFromFile("Data/bullet.png")
+		|| !grenadeTexture.loadFromFile("Data/grenade.png")
+		|| !whipTexture.loadFromFile("Data/whip.png")
+		|| !hudTexture.loadFromFile("Data/hud_sheet.png")
+		|| !hudBackTexture.loadFromFile("Data/hud_bg.png"))
 	{
-		bullet_active[i] = false;
-	}
-	for (int i = 0; i < max_grenades; i += 1)
-	{
-		grenade_active[i] = false;
-	}
-
-	Texture bulletTexture;
-	Texture grenadeTexture;
-	Texture whipTexture;
-	Texture hudTexture;
-	Texture hudBackTexture;
-	Sprite bulletSprite;
-	Sprite grenadeSprite;
-	Sprite whipSprite;
-	Sprite hud;
-	Sprite hudBack;
-
-	if (!bulletTexture.loadFromFile("Data/bullet.png") || !grenadeTexture.loadFromFile("Data/grenade.png") || !whipTexture.loadFromFile("Data/whip.png") || !hudTexture.loadFromFile("Data/hud_sheet.png") || !hudBackTexture.loadFromFile("Data/hud_bg.png"))
-	{
-		cout << "Could not load a weapon or HUD image from Data/ (bullet, grenade, whip, hud_sheet, hud_bg)" << endl;
+		cout << "Could not load a weapon or HUD image from Data/" << endl;
 		return 1;
 	}
 	bulletSprite.setTexture(bulletTexture);
@@ -2572,37 +1818,28 @@ int main()
 	hud.setTexture(hudTexture);
 	hudBack.setTexture(hudBackTexture);
 
-	// the TIME counter of the HUD counts down once per second (60 frames)
 	int time_left = 300;
 	int time_frames = 0;
 	int level_frames = 0;
 
-	// enemies (the biggest level, level 3, has 40)
 	const int max_enemies = 40;
 	int en_type[max_enemies];
 	int en_screen[max_enemies];
+	int en_dir[max_enemies];
+	int en_health[max_enemies];
+	int en_timer[max_enemies];
+	int en_wait[max_enemies];
 	float en_x[max_enemies];
 	float en_y[max_enemies];
 	float en_vx[max_enemies];
 	float en_vy[max_enemies];
-	int en_dir[max_enemies];
-	int en_health[max_enemies];
 	bool en_alive[max_enemies];
 	bool en_ground[max_enemies];
-	int en_timer[max_enemies];
-	int en_wait[max_enemies];
 	bool was_alive[max_enemies];
-	// which enemies the current whip swing has already hit (each enemy is hit once per swing)
-	bool whip_hit[max_enemies];
-	for (int i = 0; i < max_enemies; i += 1)
-	{
-		whip_hit[i] = false;
-	}
+	bool whip_hit[max_enemies] = { false };
 	int en_total = 0;
-	// enemies killed by the player in this level (enemies lost in a pit do not count)
 	int defeated = 0;
 
-	// shots of the enemies
 	const int max_shots = 12;
 	float shot_x[max_shots];
 	float shot_y[max_shots];
@@ -2611,34 +1848,35 @@ int main()
 	bool shot_active[max_shots];
 	clear_shots(shot_active, max_shots);
 
-	// pickups and power-ups
 	const int max_pickups = 16;
 	int pk_kind[max_pickups];
 	int pk_screen[max_pickups];
+	int pk_timer[max_pickups];
 	float pk_x[max_pickups];
 	float pk_y[max_pickups];
-	bool pk_active[max_pickups];
-	int pk_timer[max_pickups];
-	for (int i = 0; i < max_pickups; i += 1)
-	{
-		pk_active[i] = false;
-	}
+	bool pk_active[max_pickups] = { false };
 	int regen_wait = 1500;
 
 	int score = 0;
 	int deaths = 0;
 	int hurt_timer = 0;
-
-	// 0 = playing, 1 = game over, 2 = you win
 	int game_state = 0;
-	bool new_level = true;
-	// respawn = the level is started again after a death; level_start_score = the score when the level began
-	bool respawn = false;
 	int level_start_score = 0;
+	bool new_level = true;
+	bool respawn = false;
 
-	Texture enemyTexture[7];
-	Sprite enemySprite[7];
-	const char* enemy_file[7] = { "Data/crawler.png", "Data/jumper.png", "Data/insect.png", "Data/leopard.png", "Data/shooter.png", "Data/tribal.png", "Data/fish.png" };
+	Texture enemyTexture[7], pickupTexture[5], shotTexture[2];
+	Sprite enemySprite[7], pickupSprite[5], shotSprite[2];
+	const char* enemy_file[7] = {
+		"Data/crawler.png", "Data/jumper.png", "Data/insect.png",
+		"Data/leopard.png", "Data/shooter.png", "Data/tribal.png", "Data/fish.png"
+	};
+	const char* pickup_file[5] = {
+		"Data/pickup_ammo.png", "Data/pickup_health.png", "Data/pickup_boost.png",
+		"Data/pickup_time.png", "Data/pickup_doublejump.png"
+	};
+	const char* shot_file[2] = { "Data/bolt.png", "Data/fireball.png" };
+
 	for (int i = 0; i < 7; i += 1)
 	{
 		if (!enemyTexture[i].loadFromFile(enemy_file[i]))
@@ -2648,10 +1886,6 @@ int main()
 		}
 		enemySprite[i].setTexture(enemyTexture[i]);
 	}
-
-	Texture pickupTexture[5];
-	Sprite pickupSprite[5];
-	const char* pickup_file[5] = { "Data/pickup_ammo.png", "Data/pickup_health.png", "Data/pickup_boost.png", "Data/pickup_time.png", "Data/pickup_doublejump.png" };
 	for (int i = 0; i < 5; i += 1)
 	{
 		if (!pickupTexture[i].loadFromFile(pickup_file[i]))
@@ -2661,10 +1895,6 @@ int main()
 		}
 		pickupSprite[i].setTexture(pickupTexture[i]);
 	}
-
-	Texture shotTexture[2];
-	Sprite shotSprite[2];
-	const char* shot_file[2] = { "Data/bolt.png", "Data/fireball.png" };
 	for (int i = 0; i < 2; i += 1)
 	{
 		if (!shotTexture[i].loadFromFile(shot_file[i]))
@@ -2675,7 +1905,6 @@ int main()
 		shotSprite[i].setTexture(shotTexture[i]);
 	}
 
-	// the player picture with all the poses (see draw_player)
 	Texture playerSheetTexture;
 	Sprite playerSheet;
 	if (!playerSheetTexture.loadFromFile("Data/player_sheet.png"))
@@ -2688,60 +1917,39 @@ int main()
 	int shoot_timer = 0;
 	bool moving = false;
 	bool climb_moving = false;
-
 	long long seed = time(0);
 
-	// a temporary level array, only used by spawn_enemies to look for girders
 	char** temp_lvl = new char* [height];
-	for (int i = 0; i < height; i += 1)
-	{
-		temp_lvl[i] = new char[width];
-	}
-
-	// creating level array
-	lvl = new char* [height];
-	for (int i = 0; i < height; i += 1)
-	{
-		lvl[i] = new char[width];
-	}
-
-	// timers of the crumbling girders and of the breakable vines
+	char** lvl = new char* [height];
 	int** crumble = new int* [height];
 	int** vine = new int* [height];
 	for (int i = 0; i < height; i += 1)
 	{
+		temp_lvl[i] = new char[width];
+		lvl[i] = new char[width];
 		crumble[i] = new int[width];
 		vine[i] = new int[width];
 	}
 	enter_screen(lvl, crumble, vine, level, current_screen, height, width);
 
 	Event ev;
-	// our own flag, so the loop does not need isOpen
 	bool running = true;
-	// main loop
 	while (running)
 	{
 		while (window.pollEvent(ev))
 		{
 			if (ev.type == Event::Closed)
-			{
 				running = false;
-			}
 		}
 
-		// pressing escape to close
 		if (Keyboard::isKeyPressed(Keyboard::Escape))
-		{
 			running = false;
-		}
-
 		if (!running)
 		{
 			window.close();
 			break;
 		}
 
-		// the end screens: R starts a new game
 		if (game_state != 0)
 		{
 			if (Keyboard::isKeyPressed(Keyboard::R))
@@ -2749,36 +1957,28 @@ int main()
 				level = 1;
 				score = 0;
 				deaths = 0;
-				health = max_health;
 				extra_hp = 0;
 				game_state = 0;
+				health = max_health;
 				new_level = true;
 				respawn = false;
 			}
-
 			window.clear();
 			draw_end_screen(window, hud, screen_x, game_state == 2, score);
 			window.display();
 			continue;
 		}
 
-		// a new level starts (or the level starts again after a death): build everything that belongs to it
 		if (new_level)
 		{
 			new_level = false;
-
 			if (level == 1)
-			{
 				total_screens = 4;
-			}
 			else if (level == 2)
-			{
 				total_screens = 5;
-			}
 			else
-			{
 				total_screens = 6;
-			}
+
 			current_screen = 0;
 			bgSprite.setTexture(bgTexture[level - 1]);
 
@@ -2792,42 +1992,37 @@ int main()
 
 			clear_shots(shot_active, max_shots);
 			for (int i = 0; i < max_bullets; i += 1)
-			{
 				bullet_active[i] = false;
-			}
 			for (int i = 0; i < max_grenades; i += 1)
-			{
 				grenade_active[i] = false;
-			}
 			place_level_pickups(level, pk_kind, pk_screen, pk_x, pk_y, pk_active, pk_timer, max_pickups, cell_size);
 			regen_wait = 1500;
 
-			// ammo is restocked at the start of every level and the power-ups end
 			magnum_ammo = 10;
 			grenade_ammo = 3;
 			boost_timer = 0;
 			slow_timer = 0;
 			shield_timer = 0;
+			whip_timer = 0;
 			double_jump_on = false;
 			used_double = false;
 			jump_energy = 100;
 			jump_cost = 0;
-			whip_timer = 0;
 
 			player_x = 100;
+			safe_x = 100;
 			player_y = 500;
+			safe_y = 608;
+			safe_screen = 0;
 			velocityY = 0;
 			climbing = false;
 			ducking = false;
 			swinging = false;
-			PlayerHeight = StandHeight;
-			safe_x = 100;
-			safe_y = 608;
-			safe_screen = 0;
+			player_height = stand_height;
 			hurt_timer = 0;
+
 			if (respawn)
 			{
-				// 60 frames of protection after dying; points won in the failed attempt are lost
 				hurt_timer = 60;
 				score = level_start_score;
 				respawn = false;
@@ -2840,14 +2035,12 @@ int main()
 			time_left = 300;
 			time_frames = 0;
 			level_frames = 0;
-
 			enter_screen(lvl, crumble, vine, level, current_screen, height, width);
 		}
 
 		level_frames += 1;
 		anim_counter += 1;
 
-		// level 1: the enemies appear one after the other (see spawn_enemies)
 		for (int i = 0; i < en_total; i += 1)
 		{
 			if (en_wait[i] > 0)
@@ -2861,69 +2054,52 @@ int main()
 			}
 		}
 
-		// remember where the player was, to know if he moved this frame
 		float old_x = player_x;
 		float old_y = player_y;
 		bool was_ground = onGround;
 
-		// swinging on a vine, or normal movement (no gravity while climbing a ladder or a vine)
-		swing_vine(lvl, swinging, swing_anchor_x, swing_base_y, swing_len, swing_dx, swing_frames, player_x, player_y, velocityY, facingRight, climbing, PlayerWidth, PlayerHeight, height, width, cell_size);
+		swing_vine(lvl, swinging, swing_anchor_x, swing_base_y, swing_len, swing_dx, swing_frames, player_x, player_y, velocityY, facingRight, climbing, player_width, player_height, height, width, cell_size);
 		if (swinging)
 		{
 			onGround = false;
 		}
 		else
 		{
-			player_input(lvl, player_x, player_y, velocityY, onGround, facingRight, ducking, climbing, PlayerHeight, PlayerWidth, StandHeight, DuckHeight, speed, jump_speed, climb_speed, screen_x, cell_size, height, width);
+			player_input(lvl, player_x, player_y, velocityY, onGround, facingRight, ducking, climbing, player_height, player_width, stand_height, duck_height, speed, jump_speed, climb_speed, screen_x, cell_size, height, width);
 			if (!climbing)
-			{
-				player_gravity(lvl, velocityY, onGround, gravity, terminal_Velocity, player_x, player_y, cell_size, height, width, PlayerHeight, PlayerWidth);
-			}
+				player_gravity(lvl, velocityY, onGround, gravity, terminal_velocity, player_x, player_y, cell_size, height, width, player_height, player_width);
 		}
 
-		// double jump: a new press of Space while already in the air
 		bool jump_now = Keyboard::isKeyPressed(Keyboard::Space);
 		if (onGround || climbing || swinging)
-		{
 			used_double = false;
-		}
-		// the energy needed for a double jump starts at 0 and grows by 20 with every double jump (at most 100);
-		// it slowly goes down again, and the player's energy slowly comes back
 		if (jump_energy < 100)
-		{
 			jump_energy += 0.4;
-		}
 		if (jump_cost > 0)
-		{
 			jump_cost -= 0.05;
-		}
-		if (jump_now && !jump_prev && !was_ground && !onGround && !climbing && !swinging && double_jump_on && !used_double && jump_energy >= jump_cost)
+		if (jump_now && !jump_prev && !was_ground && !onGround && !climbing && !swinging
+			&& double_jump_on && !used_double && jump_energy >= jump_cost)
 		{
 			velocityY = jump_speed;
 			used_double = true;
 			jump_energy -= jump_cost;
 			jump_cost += 20;
 			if (jump_cost > 100)
-			{
 				jump_cost = 100;
-			}
 		}
 		jump_prev = jump_now;
 
-		// crumbling girders and breakable vines
-		update_crumbling(lvl, crumble, player_x, player_y, PlayerHeight, PlayerWidth, onGround, height, width, cell_size);
-		update_vines(lvl, vine, player_x, PlayerWidth, player_y, PlayerHeight, climbing, height, width, cell_size);
-
-		// a vine that broke under a climbing player makes him fall
-		if (climbing && !is_ladder(lvl, player_x + PlayerWidth / 2, player_y + PlayerHeight / 2, height, width, cell_size) && !is_ladder(lvl, player_x + PlayerWidth / 2, player_y + PlayerHeight - 1, height, width, cell_size))
+		update_crumbling(lvl, crumble, player_x, player_y, player_height, player_width, onGround, height, width, cell_size);
+		update_vines(lvl, vine, player_x, player_width, player_y, player_height, climbing, height, width, cell_size);
+		if (climbing && !is_ladder(lvl, player_x + player_width / 2, player_y + player_height / 2, height, width, cell_size)
+			&& !is_ladder(lvl, player_x + player_width / 2, player_y + player_height - 1, height, width, cell_size))
 		{
 			climbing = false;
 		}
 
-		// remember the last safe spot (standing on a girder that does not crumble)
-		if (onGround && !climbing && !swinging && !ducking && player_y + PlayerHeight < height * cell_size - 1)
+		if (onGround && !climbing && !swinging && !ducking && player_y + player_height < height * cell_size - 1)
 		{
-			char under = lvl[(int)(player_y + PlayerHeight + 1) / cell_size][(int)(player_x + PlayerWidth / 2) / cell_size];
+			char under = lvl[(int)(player_y + player_height + 1) / cell_size][(int)(player_x + player_width / 2) / cell_size];
 			if (is_solid_char(under) && under != 'C')
 			{
 				safe_x = player_x;
@@ -2932,8 +2108,7 @@ int main()
 			}
 		}
 
-		// falling into a pit or into the water costs 20 health and puts the player back on the last safe spot
-		if (player_y + PlayerHeight >= height * cell_size - 1)
+		if (player_y + player_height >= height * cell_size - 1)
 		{
 			health -= reduced_damage(20, shield_timer);
 			hurt_timer = 60;
@@ -2946,157 +2121,94 @@ int main()
 			climbing = false;
 			swinging = false;
 			ducking = false;
-			PlayerHeight = StandHeight;
+			player_height = stand_height;
 		}
 
-		// animation state
 		moving = (player_x != old_x) && !climbing && !swinging;
 		climb_moving = (climbing && player_y != old_y) || swinging;
 
-		// weapons
 		switch_weapon(weapon);
 		int old_magnum = magnum_ammo;
 		int old_grenade = grenade_ammo;
-		fire_weapon(weapon, prev_fire, magnum_ammo, grenade_ammo, whip_timer, bullet_x, bullet_y, bullet_dir, bullet_active, max_bullets, grenade_x, grenade_y, grenade_vx, grenade_vy, grenade_active, max_grenades, player_x, player_y, facingRight, PlayerWidth, PlayerHeight);
+		fire_weapon(weapon, prev_fire, magnum_ammo, grenade_ammo, whip_timer, bullet_x, bullet_y, bullet_dir, bullet_active, max_bullets, grenade_x, grenade_y, grenade_vx, grenade_vy, grenade_active, max_grenades, player_x, player_y, facingRight, player_width, player_height);
 		if (whip_timer > 0)
-		{
 			whip_timer -= 1;
-		}
-
-		// a magnum shot or a grenade throw makes the front arm point forward for 10 frames
 		if (magnum_ammo < old_magnum || grenade_ammo < old_grenade)
-		{
 			shoot_timer = 10;
-		}
 		if (shoot_timer > 0)
-		{
 			shoot_timer -= 1;
-		}
 
-		// time dilation: enemies, their shots and the player's bullets run at half speed
-		bool slow_frame = slow_timer > 0 && anim_counter % 2 == 1;
+		bool slow_frame = (slow_timer > 0 && anim_counter % 2 == 1);
 		if (!slow_frame)
 		{
 			update_bullets(lvl, bullet_x, bullet_y, bullet_dir, bullet_active, max_bullets, 14, screen_x, height, width, cell_size);
 			update_grenades(lvl, grenade_x, grenade_y, grenade_vx, grenade_vy, grenade_active, max_grenades, 0.8, screen_x, height, width, cell_size, current_screen, en_type, en_screen, en_x, en_y, en_health, en_alive, max_enemies, score);
-
-			update_enemies(lvl, current_screen, player_x, player_y, PlayerHeight, en_type, en_screen, en_x, en_y, en_vx, en_vy, en_dir, en_alive, en_ground, en_timer, seed, max_enemies, 0.8, screen_x, height, width, cell_size);
+			update_enemies(lvl, current_screen, player_x, player_y, player_height, en_type, en_screen, en_x, en_y, en_vx, en_vy, en_dir, en_alive, en_ground, en_timer, seed, max_enemies, 0.8, screen_x, height, width, cell_size);
 			enemy_fire(current_screen, player_x, en_type, en_screen, en_x, en_y, en_vx, en_vy, en_alive, en_ground, en_timer, max_enemies, shot_x, shot_y, shot_vx, shot_kind, shot_active, max_shots);
 			update_enemy_shots(lvl, shot_x, shot_y, shot_vx, shot_kind, shot_active, max_shots, screen_x, height, width, cell_size);
 		}
 
-		// the weapons damage the enemies (the damage boost doubles the magnum)
-		// a bullet stops at the first enemy it touches; crawlers and blue jumpers are immune to it
-		int bullet_damage = 10;
-		if (boost_timer > 0)
-		{
-			bullet_damage = 20;
-		}
+		int bullet_damage = (boost_timer > 0) ? 20 : 10;
 		for (int i = 0; i < max_bullets; i += 1)
 		{
 			if (bullet_active[i] && bullet_hit_enemies(current_screen, en_type, en_screen, en_x, en_y, en_health, en_alive, max_enemies, bullet_x[i], bullet_y[i], 16, 8, bullet_damage, score))
-			{
 				bullet_active[i] = false;
-			}
 		}
 
-		// height of the hand (the whip starts there); lower when crouching
-		float hand_y = player_y + 40;
-		if (ducking)
-		{
-			hand_y = player_y + 12;
-		}
-
-		// the whip hits every enemy in front of the player once per swing, only while the lash is out
+		float hand_y = ducking ? (player_y + 12) : (player_y + 40);
 		if (whip_timer == 0)
 		{
-			// no swing: forget who was hit
 			for (int i = 0; i < max_enemies; i += 1)
-			{
 				whip_hit[i] = false;
-			}
 		}
 		else if (whip_timer <= 5)
 		{
-			float whip_x = player_x - 64;
-			if (facingRight)
-			{
-				whip_x = player_x + PlayerWidth;
-			}
+			float whip_x = facingRight ? (player_x + player_width) : (player_x - 64);
 			whip_hit_enemies(current_screen, en_type, en_screen, en_x, en_y, en_health, en_alive, whip_hit, max_enemies, whip_x, hand_y, 64, 16, 10, score);
 		}
 
-		// a crawler that was killed (not lost in a pit) may drop ammo or a damage boost
 		for (int i = 0; i < max_enemies; i += 1)
 		{
 			if (was_alive[i] && !en_alive[i] && en_type[i] == 0 && en_y[i] + 32 < height * cell_size - 8)
-			{
-				int kind = 0;
-				if (random_number(seed, 2) == 0)
-				{
-					kind = 2;
-				}
-				add_pickup(pk_kind, pk_screen, pk_x, pk_y, pk_active, pk_timer, max_pickups, kind, en_screen[i], en_x[i] + 8, en_y[i], -1);
-			}
-			// a killed enemy has no health left; an enemy that fell into a pit still has some
+				add_pickup(pk_kind, pk_screen, pk_x, pk_y, pk_active, pk_timer, max_pickups, (random_number(seed, 2) == 0) ? 2 : 0, en_screen[i], en_x[i] + 8, en_y[i], -1);
 			if (was_alive[i] && !en_alive[i] && en_health[i] <= 0)
-			{
 				defeated += 1;
-			}
 			was_alive[i] = en_alive[i];
 		}
 
-		// touching an enemy or being hit by a shot hurts, then the player is protected for 60 frames
 		if (hurt_timer > 0)
 		{
 			hurt_timer -= 1;
 		}
 		else
 		{
-			int who = touching_index(current_screen, en_type, en_screen, en_x, en_y, en_alive, max_enemies, player_x, player_y, PlayerWidth, PlayerHeight);
-			int hit = 0;
-			if (who >= 0)
-			{
-				hit = enemy_damage(en_type[who]);
-			}
+			int who = touching_index(current_screen, en_type, en_screen, en_x, en_y, en_alive, max_enemies, player_x, player_y, player_width, player_height);
+			int hit = (who >= 0) ? enemy_damage(en_type[who]) : 0;
+
 			for (int i = 0; i < max_shots; i += 1)
 			{
 				if (shot_active[i])
 				{
-					int sw = 24;
-					int sh = 8;
-					if (shot_kind[i] == 1)
-					{
-						sw = 16;
-						sh = 16;
-					}
-					if (rects_overlap(player_x, player_y, PlayerWidth, PlayerHeight, shot_x[i], shot_y[i], sw, sh))
+					int sw = (shot_kind[i] == 1) ? 16 : 24;
+					int sh = (shot_kind[i] == 1) ? 16 : 8;
+					if (rects_overlap(player_x, player_y, player_width, player_height, shot_x[i], shot_y[i], sw, sh))
 					{
 						shot_active[i] = false;
 						if (hit < 10)
-						{
 							hit = 10;
-						}
 					}
 				}
 			}
+
 			if (hit > 0)
 			{
 				health -= reduced_damage(hit, shield_timer);
 				hurt_timer = 60;
-
-				// a blue jumper's body slam knocks the player back, maybe into a pit
 				if (who >= 0 && en_type[who] == 1)
 				{
-					float push = 90;
-					if (player_x + PlayerWidth / 2 < en_x[who] + enemy_width(1) / 2)
-					{
-						push = -90;
-					}
+					float push = (player_x + player_width / 2 < en_x[who] + enemy_width(1) / 2) ? -90 : 90;
 					for (int k = 0; k < 9; k += 1)
-					{
-						player_move_x(lvl, player_x, player_y, push / 9, screen_x, cell_size, height, width, PlayerHeight, PlayerWidth);
-					}
+						player_move_x(lvl, player_x, player_y, push / 9, screen_x, cell_size, height, width, player_height, player_width);
 					velocityY = -6;
 					climbing = false;
 					swinging = false;
@@ -3104,51 +2216,35 @@ int main()
 			}
 		}
 
-		// pickups and power-ups
-		update_pickups(current_screen, player_x, player_y, PlayerWidth, PlayerHeight, pk_kind, pk_screen, pk_x, pk_y, pk_active, pk_timer, max_pickups, magnum_ammo, grenade_ammo, health, max_health, extra_hp, boost_timer, slow_timer, double_jump_on, shield_timer);
+		update_pickups(current_screen, player_x, player_y, player_width, player_height, pk_kind, pk_screen, pk_x, pk_y, pk_active, pk_timer, max_pickups, magnum_ammo, grenade_ammo, health, max_health, extra_hp, boost_timer, slow_timer, double_jump_on, shield_timer);
 
-		// the health regeneration power-up appears every 25 seconds on a random girder of the current screen for 6 seconds
 		regen_wait -= 1;
 		if (regen_wait <= 0)
 		{
 			float spot_x = 0;
 			float spot_y = 0;
 			if (find_standable_spot(lvl, seed, height, width, cell_size, spot_x, spot_y))
-			{
 				add_pickup(pk_kind, pk_screen, pk_x, pk_y, pk_active, pk_timer, max_pickups, 5, current_screen, spot_x, spot_y, 360);
-			}
 			regen_wait = 1500;
 		}
 
 		if (boost_timer > 0)
-		{
 			boost_timer -= 1;
-		}
 		if (slow_timer > 0)
-		{
 			slow_timer -= 1;
-		}
 		if (shield_timer > 0)
-		{
 			shield_timer -= 1;
-		}
 
-		// the TIME counter: 1 per second, running out of time is death
 		time_frames += 1;
 		if (time_frames >= 60)
 		{
 			time_frames = 0;
 			if (time_left > 0)
-			{
 				time_left -= 1;
-			}
 		}
 		if (time_left <= 0)
-		{
 			health = 0;
-		}
 
-		// dying: the third death is game over, otherwise the level starts again
 		if (health <= 0)
 		{
 			deaths += 1;
@@ -3158,36 +2254,25 @@ int main()
 			}
 			else
 			{
-				// health saved by the regeneration power-up is added to the next life
 				health = max_health + extra_hp;
 				extra_hp = 0;
-				// the level starts again: enemies, pickups, ammo, TIME and the speed-bonus clock are reset by the new_level code
 				respawn = true;
 				new_level = true;
 			}
 		}
 
-		// reaching the exit finishes the level: bonuses, then the next level or the win screen
-		if (game_state == 0 && !respawn && touching_exit(lvl, player_x, player_y, PlayerWidth, PlayerHeight, height, width, cell_size))
+		if (game_state == 0 && !respawn && touching_exit(lvl, player_x, player_y, player_width, player_height, height, width, cell_size))
 		{
 			if (level == 1)
 			{
 				score += 1000;
-
-				// speed bonus of level 1
 				int seconds = level_frames / 60;
 				if (seconds < 30)
-				{
 					score += 1200;
-				}
 				else if (seconds < 45)
-				{
 					score += 1000;
-				}
 				else if (seconds < 60)
-				{
 					score += 500;
-				}
 			}
 			else if (level == 2)
 			{
@@ -3196,92 +2281,58 @@ int main()
 			else
 			{
 				score += 2000;
-				// all three levels without dying
 				if (deaths == 0)
-				{
 					score += 5000;
-				}
 			}
 
 			level += 1;
 			if (level > 3)
-			{
 				game_state = 2;
-			}
 			else
-			{
 				new_level = true;
-			}
 		}
-		else if (game_state == 0 && !respawn && check_screen_change(player_x, current_screen, total_screens, screen_x, PlayerWidth))
+		else if (game_state == 0 && !respawn && check_screen_change(player_x, current_screen, total_screens, screen_x, player_width))
 		{
-			// switch screen when the player walks off an edge
 			enter_screen(lvl, crumble, vine, level, current_screen, height, width);
 			clear_shots(shot_active, max_shots);
 		}
 
-		// draw
 		window.clear();
 		display_level(window, lvl, bgSprite, tileSprite, height, width, cell_size);
 		draw_pickups(window, pickupSprite, current_screen, pk_kind, pk_screen, pk_x, pk_y, pk_active, max_pickups);
 		draw_enemies(window, enemySprite, current_screen, en_type, en_screen, en_x, en_y, en_dir, en_alive, max_enemies);
 		draw_enemy_shots(window, shotSprite, shot_x, shot_y, shot_vx, shot_kind, shot_active, max_shots);
 
-		// blink while protected after a hit
 		if (hurt_timer % 12 < 6)
-		{
 			draw_player(window, playerSheet, player_x, player_y, facingRight, ducking, climbing || swinging, onGround, moving, climb_moving, velocityY, anim_counter, whip_timer, shoot_timer, hurt_timer);
-		}
 
-		// whip animation (Data/whip.png: 4 frames of 40 x 30 pixels, drawn at scale 3):
-		// frame 0 and 1 = the whip swings over the head, 2 = the lash, 3 = the lash with a spark at its tip
 		if (whip_timer > 0)
 		{
 			int whip_frame = 3;
 			if (whip_timer > 8)
-			{
 				whip_frame = 0;
-			}
 			else if (whip_timer > 5)
-			{
 				whip_frame = 1;
-			}
 			else if (whip_timer > 2)
-			{
 				whip_frame = 2;
-			}
-			whipSprite.setTextureRect(IntRect(whip_frame * 40, 0, 40, 30));
 
-			// the lash starts at the hand, which is 52 pixels below the top of the picture
-			float whip_top = hand_y - 52;
-			if (facingRight)
-			{
-				whipSprite.setScale(3, 3);
-				whipSprite.setPosition(player_x, whip_top);
-			}
-			else
-			{
-				whipSprite.setScale(-3, 3);
-				whipSprite.setPosition(player_x + PlayerWidth, whip_top);
-			}
+			whipSprite.setTextureRect(IntRect(whip_frame * 40, 0, 40, 30));
+			whipSprite.setScale(facingRight ? 3 : -3, 3);
+			whipSprite.setPosition(facingRight ? player_x : (player_x + player_width), hand_y - 52);
 			window.draw(whipSprite);
 		}
 
 		draw_projectiles(window, bulletSprite, grenadeSprite, bullet_x, bullet_y, bullet_active, max_bullets, grenade_x, grenade_y, grenade_active, max_grenades);
 
-		// lives left (3 at the start) and how many enemies of this level are defeated
 		int lives = 3 - deaths;
 		if (lives < 0)
-		{
 			lives = 0;
-		}
 		draw_hud(window, hud, hudBack, screen_x, screen_y, weapon, magnum_ammo, grenade_ammo, health, max_health, time_left, lives, defeated, score, level);
 		window.display();
 	}
 
-	// stopping music and deleting the arrays
 	lvlMusic.stop();
-	for (int i = 0; i < height; i++)
+	for (int i = 0; i < height; i += 1)
 	{
 		delete[] lvl[i];
 		delete[] temp_lvl[i];
