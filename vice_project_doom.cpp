@@ -258,7 +258,6 @@ void init_level_tile_states(int crumble_screens[][14][18],
 				vine_screens[screen][row][col] = 0;
 			}
 }
-
 void bind_screen_tile_states(int crumble_screens[][14][18],
 	int vine_screens[][14][18], int** crumble, int** vine, int screen,
 	int height, int width)
@@ -2303,9 +2302,7 @@ bool check_screen_change(float& player_x, int& current_screen, int total_screens
 	return false;
 }
 
-// ---------------------------------------------------------------
 // HUD AND PLAYER SPRITE RENDERING
-// ---------------------------------------------------------------
 
 void draw_hud_piece(RenderWindow& window, Sprite& hud, int tx, int ty, int tw, int th, int x, int y, float hud_x, float hud_y, float scale = 4)
 {
@@ -2592,10 +2589,6 @@ void draw_player(RenderWindow& window, Sprite& sheet, float player_x, float play
 	sheet.setPosition(facingRight ? player_x : (player_x + 54), player_y);
 	window.draw(sheet);
 }
-
-// ---------------------------------------------------------------
-// MAIN GAME LOOP
-// ---------------------------------------------------------------
 
 int main()
 {
