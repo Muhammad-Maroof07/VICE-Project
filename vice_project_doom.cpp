@@ -9,12 +9,10 @@
 using namespace sf;
 using namespace std;
 
-// ---------------------------------------------------------------
 // LEVEL GENERATION AND TILE RENDERING
 // Solid tiles: '#' 'G' 'V' 'C' 'S' 'B' 'M' 'R'
 // Special tiles: 'H' ladder, 'Y' breakable vine, 'Z' swing vine,
 //                'P' pillar, 'W' water, 'F' waterfall, 'E' exit
-// ---------------------------------------------------------------
 
 void place_row(char** lvl, int row, int c1, int c2, char ch)
 {
@@ -365,9 +363,7 @@ void draw_levelx_barrier(RenderWindow& window, char** lvl, int height, int width
 	}
 }
 
-// ---------------------------------------------------------------
 // COLLISION AND STRING/RNG UTILITIES
-// ---------------------------------------------------------------
 
 bool is_solid(char** lvl, float x, float y, int height, int width, int cell_size)
 {
@@ -934,66 +930,32 @@ void swing_vine(char** lvl, bool& swinging, float& anchor_x, float& base_y, floa
 // Types: 0 crawler, 1 jumper, 2 insect, 3 leopard,
 //        4 shooter, 5 tribal warrior, 6 leaping fish,
 //        7-10 Level X bosses/minion, 11 brute, 12 jack,
-//        13 sewer rat, 14 orb boss, 15 projectile leaper
+//        13 sewer rat (Types 14 & 15 removed)
 // ---------------------------------------------------------------
 
 int enemy_width(int type)
 {
-	const int w[16] = { 48, 40, 78, 64, 40, 48, 32, 260, 132, 176, 48, 56, 48, 72, 112, 54 };
+	const int w[16] = { 48, 40, 78, 64, 40, 48, 32, 260, 132, 176, 48, 56, 48, 72, 0, 0 };
 	return w[type];
 }
 
 int enemy_height(int type)
 {
-	const int h[16] = { 32, 40, 48, 32, 56, 88, 40, 136, 142, 184, 58, 88, 74, 36, 112, 96 };
+	const int h[16] = { 32, 40, 48, 32, 56, 88, 40, 136, 142, 184, 58, 88, 74, 36, 0, 0 };
 	return h[type];
 }
 
 int enemy_points(int type)
 {
-	const int pts[16] = { 80, 125, 150, 100, 175, 100, 150, 0, 0, 5000, 150, 250, 200, 125, 500, 300 };
+	const int pts[16] = { 80, 125, 150, 100, 175, 100, 150, 0, 0, 5000, 150, 250, 200, 125, 0, 0 };
 	return pts[type];
 }
 
 int enemy_damage(int type)
 {
-	if (type == 3 || type == 5 || type == 6 || (type >= 7 && type <= 9)
-		|| type == 11 || type == 14 || type == 15)
+	if (type == 3 || type == 5 || type == 6 || (type >= 7 && type <= 9) || type == 11)
 		return 15;
 	return 10;
-}
-
-int levelx_kill_group(int type)
-{
-	if (type == 11)
-		return 0;
-	if (type == 12)
-		return 1;
-	if (type == 13)
-		return 2;
-	if (type == 14)
-		return 3;
-	if (type == 15)
-		return 4;
-	return -1;
-}
-
-bool levelx_kill_requirements_met(const long long kill_times[5][4],
-	const int kill_goals[5], long long current_frame)
-{
-	for (int group = 0; group < 5; group += 1)
-	{
-		int recent_kills = 0;
-		for (int k = 0; k < kill_goals[group]; k += 1)
-		{
-			long long age = current_frame - kill_times[group][k];
-			if (kill_times[group][k] >= 0 && age >= 0 && age <= 7200)
-				recent_kills += 1;
-		}
-		if (recent_kills < kill_goals[group])
-			return false;
-	}
-	return true;
 }
 
 void update_levelx_lift(char** lvl, int level, int current_screen, int cell_size,
@@ -1061,7 +1023,7 @@ int find_ground_row(char** lvl, int col, int height)
 int spawn_levelx_enemy(int type, int screen, int col, int row_override,
 	int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[],
 	int en_dir[], int en_health[], bool en_alive[], bool en_ground[], int en_timer[],
-	int en_attack_timer[], bool was_alive[], int max_enemies, char** temp_lvl,
+	bool was_alive[], int max_enemies, char** temp_lvl,
 	int height, int width, int cell_size, long long& seed)
 {
 	int slot = -1;
@@ -1087,13 +1049,11 @@ int spawn_levelx_enemy(int type, int screen, int col, int row_override,
 	en_vx[slot] = 0;
 	en_vy[slot] = 0;
 	en_dir[slot] = (random_number(seed, 2) == 0) ? 1 : -1;
-	en_health[slot] = (type == 7) ? 100 : ((type == 11 || type == 14) ? 80 : ((type == 13) ? 15 : 25));
+	en_health[slot] = (type == 7) ? 100 : ((type == 11) ? 80 : ((type == 13) ? 15 : 25));
 	en_ground[slot] = true;
 	en_timer[slot] = (type == 7 || type == 11) ? 60 + random_number(seed, 40)
 		: ((type == 12) ? 75 + random_number(seed, 45)
-			: ((type == 13 || type == 15) ? 45 + random_number(seed, 45) : 0));
-	en_attack_timer[slot] = (type == 13) ? 120 + random_number(seed, 60)
-		: ((type == 14) ? 420 : 0);
+			: ((type == 13) ? 45 + random_number(seed, 45) : 0));
 	en_alive[slot] = true;
 	was_alive[slot] = true;
 	return slot;
@@ -1150,36 +1110,7 @@ bool player_touching_levelx_barrier(char** lvl, float x, float y, int player_wid
 	return false;
 }
 
-void spawn_levelx_wave(int cycle, int en_type[], int en_screen[], float en_x[], float en_y[],
-	float en_vx[], float en_vy[], int en_dir[], int en_health[], bool en_alive[],
-	bool en_ground[], int en_timer[], int en_attack_timer[], bool was_alive[],
-	int max_enemies, char** temp_lvl, int height, int width, int cell_size,
-	long long& seed)
-{
-	int scale = 1;
-	for (int doubling = 0; doubling < cycle / 3 && scale < max_enemies; doubling += 1)
-		scale = (scale > max_enemies / 2) ? max_enemies : scale * 2;
-
-	const int types[5] = { 11, 12, 13, 14, 15 };
-	const int counts[5] = { 2, 3, 3, 4, 2 };
-	for (int group = 0; group < 5; group += 1)
-	{
-		for (int k = 0; k < counts[group] * scale; k += 1)
-		{
-			int screen = random_number(seed, 4);
-			int col = 2 + random_number(seed, width - 4);
-			if (screen == 0 && col < 6)
-				col += 6;
-			if (spawn_levelx_enemy(types[group], screen, col, -1,
-				en_type, en_screen, en_x, en_y, en_vx, en_vy, en_dir,
-				en_health, en_alive, en_ground, en_timer, en_attack_timer,
-				was_alive, max_enemies, temp_lvl, height, width, cell_size, seed) < 0)
-				return;
-		}
-	}
-}
-
-int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], int en_dir[], int en_health[], bool en_alive[], bool en_ground[], int en_timer[], int en_attack_timer[], int en_wait[], long long& seed, int max_enemies, int total_screens, int screen_width, char** temp_lvl, int height, int width, int cell_size)
+int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], int en_dir[], int en_health[], bool en_alive[], bool en_ground[], int en_timer[], long long& seed, int max_enemies, int total_screens, int screen_width, char** temp_lvl, int height, int width, int cell_size)
 {
 	int count[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 	if (level == 0)
@@ -1212,8 +1143,6 @@ int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float
 		count[10] = 4;
 		count[12] = 3;
 		count[13] = 3;
-		count[14] = 4;
-		count[15] = 2;
 	}
 
 	const int shooter_screen[4] = { 1, 2, 3, 4 };
@@ -1229,8 +1158,6 @@ int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float
 		en_type[i] = 0;
 		en_dir[i] = 0;
 		en_timer[i] = 0;
-		en_attack_timer[i] = 0;
-		en_wait[i] = 0;
 		en_x[i] = 0;
 		en_y[i] = 0;
 		en_vx[i] = 0;
@@ -1243,7 +1170,7 @@ int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float
 	int shooters = 0;
 	int fish = 0;
 
-	for (int type = 0; type < 16; type += 1)
+	for (int type = 0; type < 14; type += 1)
 	{
 		for (int k = 0; k < count[type] && n < max_enemies; k += 1)
 		{
@@ -1258,12 +1185,10 @@ int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float
 			en_health[i] = (type == 5 || type == 10) ? 20 : 10;
 			if (type == 11)
 				en_health[i] = 30;
-			else if (type == 12 || type == 15)
+			else if (type == 12)
 				en_health[i] = 25;
 			else if (type == 13)
 				en_health[i] = 15;
-			else if (type == 14)
-				en_health[i] = 80;
 			en_dir[i] = (random_number(seed, 2) == 0) ? 1 : -1;
 			en_timer[i] = (type == 1) ? (10 + random_number(seed, 20)) : (40 + random_number(seed, 40));
 
@@ -1293,14 +1218,6 @@ int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float
 				en_x[i] = fish_col[f] * cell_size + (cell_size - w) / 2;
 				en_y[i] = 790;
 				en_timer[i] = 40 + random_number(seed, 120);
-			}
-			else if (type == 7)
-			{
-				en_screen[i] = total_screens - 1;
-				en_x[i] = screen_width - w - cell_size;
-				en_y[i] = 9 * cell_size - h;
-				en_health[i] = 100;
-				en_timer[i] = 60;
 			}
 			else
 			{
@@ -1347,7 +1264,6 @@ int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float
 			en_y[i] = row * cell_size - enemy_height(en_type[i]);
 			en_alive[i] = true;
 			en_ground[i] = true;
-			en_wait[i] = 0;
 		}
 	}
 	else if (level == 1)
@@ -1359,7 +1275,6 @@ int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float
 			en_screen[i] = spawn_screen[i];
 			en_x[i] = spawn_col[i] * cell_size + (cell_size - enemy_width(en_type[i])) / 2;
 			en_alive[i] = true;
-			en_wait[i] = 0;
 			if (en_type[i] == 2)
 			{
 				en_y[i] = 470 + (i - 9) * 24;
@@ -1380,8 +1295,8 @@ int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float
 	}
 	else if (level == 4)
 	{
-		const int spawn_screen[16] = { 0, 1, 2, 3, 1, 0, 2, 0, 1, 2, 1, 1, 2, 2, 3, 2 };
-		const int spawn_col[16] = { 5, 5, 12, 13, 7, 3, 13, 4, 8, 13, 4, 9, 7, 12, 4, 13 };
+		const int spawn_screen[10] = { 0, 1, 2, 3, 1, 2, 3, 1, 2, 3 };
+		const int spawn_col[10] = { 5, 5, 12, 13, 7, 13, 4, 9, 12, 11 };
 		for (int i = 0; i < n; i += 1)
 		{
 			int col = spawn_col[i];
@@ -1397,21 +1312,14 @@ int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float
 			if (en_type[i] == 10)
 				en_health[i] = 20;
 			en_timer[i] = (en_type[i] == 12) ? 75 + random_number(seed, 45)
-				: ((en_type[i] == 13) ? 45 + random_number(seed, 45)
-					: ((en_type[i] == 15) ? 45 + random_number(seed, 45) : 0));
-			if (en_type[i] == 13)
-				en_attack_timer[i] = 120 + random_number(seed, 60);
-			else if (en_type[i] == 14)
-				en_attack_timer[i] = 420;
+				: ((en_type[i] == 13) ? 45 + random_number(seed, 45) : 0);
 			en_alive[i] = true;
-			en_wait[i] = 0;
 			en_ground[i] = true;
 		}
 	}
 	return n;
 }
 
-// Returns 0 = moved, 1 = hit wall/edge, 2 = falling
 bool try_move_enemy_screen(int level, int i, float new_x, int en_screen[],
 	float en_x[], float en_y[], int w, int h, int total_screens,
 	int screen_width, char** temp_lvl, int height, int width, int cell_size)
@@ -1496,16 +1404,16 @@ void enemy_physics(int level, char** lvl, int i, float en_x[], float en_y[],
 		}
 		else
 		{
-		float lead_x = (en_vx[i] > 0) ? (new_x + w - 1) : new_x;
-		if (is_solid(lvl, lead_x, en_y[i] + 2, height, width, cell_size)
-			|| is_solid(lvl, lead_x, en_y[i] + h - 2, height, width, cell_size))
-		{
-			en_vx[i] = 0;
-		}
-		else
-		{
-			en_x[i] = new_x;
-		}
+			float lead_x = (en_vx[i] > 0) ? (new_x + w - 1) : new_x;
+			if (is_solid(lvl, lead_x, en_y[i] + 2, height, width, cell_size)
+				|| is_solid(lvl, lead_x, en_y[i] + h - 2, height, width, cell_size))
+			{
+				en_vx[i] = 0;
+			}
+			else
+			{
+				en_x[i] = new_x;
+			}
 		}
 	}
 
@@ -1563,6 +1471,7 @@ void update_enemies(int level, char** lvl, int current_screen, float player_x,
 			continue;
 
 		int type = en_type[i];
+
 		int w = enemy_width(type);
 		int h = enemy_height(type);
 		float dx = player_x - en_x[i];
@@ -1796,40 +1705,6 @@ void update_enemies(int level, char** lvl, int current_screen, float player_x,
 				}
 			}
 		}
-		else if (type == 14)
-		{
-			if (walk_enemy(level, lvl, i, en_x, en_y, en_screen, en_dir, en_alive,
-				w, h, 0.65f, total_screens, screen_width, temp_lvl, height,
-				width, cell_size) == 1)
-				en_dir[i] = -en_dir[i];
-		}
-		else if (type == 15)
-		{
-			bool was_grounded = en_ground[i];
-			enemy_physics(level, lvl, i, en_x, en_y, en_vx, en_vy, en_screen,
-				en_alive, en_ground, w, h, gravity, total_screens, screen_width,
-				temp_lvl, height, width, cell_size);
-			if (en_alive[i] && en_ground[i])
-			{
-				if (!was_grounded)
-					en_timer[i] = 55 + random_number(seed, 35);
-				if (en_timer[i] > 0)
-					en_timer[i] -= 1;
-				if (en_timer[i] <= 0)
-				{
-					en_dir[i] = toward;
-					float launch_dx = player_x + Pwidth / 2 - (en_x[i] + w / 2);
-					float launch_dy = player_y + Pheight / 2 - (en_y[i] + h / 2);
-					float launch_length = sqrt(launch_dx * launch_dx + launch_dy * launch_dy);
-					if (launch_length < 1)
-						launch_length = 1;
-					en_vx[i] = 11 * launch_dx / launch_length;
-					en_vy[i] = 11 * launch_dy / launch_length;
-					en_ground[i] = false;
-					en_timer[i] = 0;
-				}
-			}
-		}
 	}
 }
 
@@ -1972,44 +1847,18 @@ void draw_enemies(RenderWindow& window, Sprite enemySprite[], int current_screen
 	int en_type[], int en_screen[], float en_x[], float en_y[], int en_dir[],
 	bool en_alive[], bool en_ground[], float en_vy[], int max_enemies, int anim_counter)
 {
+	(void)en_ground;
+	(void)en_vy;
+	(void)anim_counter;
 	for (int i = 0; i < max_enemies; i += 1)
 	{
 		if (en_alive[i] && en_screen[i] == current_screen)
 		{
 			int t = en_type[i];
-			if (t == 15)
-			{
-				int frame = en_ground[i] ? ((anim_counter / 18) % 2) : ((en_vy[i] < 0) ? 2 : 1);
-				enemySprite[t].setTextureRect(IntRect(frame * enemy_width(t), 0,
-					enemy_width(t), enemy_height(t)));
-			}
 			bool face_right = (t == 2) ? (en_dir[i] <= 0) : (en_dir[i] > 0);
 			enemySprite[t].setScale(face_right ? 1 : -1, 1);
 			enemySprite[t].setPosition(face_right ? en_x[i] : (en_x[i] + enemy_width(t)), en_y[i]);
 			window.draw(enemySprite[t]);
-			if (t == 14)
-			{
-				float center_x = en_x[i] + enemy_width(t) / 2;
-				float ring_y = en_y[i] - 12 + 5 * sin(anim_counter * 0.06f);
-				CircleShape ring(31, 40);
-				ring.setOrigin(31, 31);
-				ring.setScale(1.45f, 0.42f);
-				ring.setPosition(center_x, ring_y);
-				ring.setFillColor(Color::Transparent);
-				ring.setOutlineThickness(4);
-				ring.setOutlineColor(Color(90, 225, 255, 230));
-				window.draw(ring);
-
-				for (int orb = 0; orb < 2; orb += 1)
-				{
-					float angle = anim_counter * 0.055f + orb * 3.14159f;
-					CircleShape energy_orb(7);
-					energy_orb.setFillColor(Color(150, 245, 255));
-					energy_orb.setPosition(center_x + cos(angle) * 43 - 7,
-						ring_y + sin(angle) * 15 - 7);
-					window.draw(energy_orb);
-				}
-			}
 		}
 	}
 }
@@ -2050,26 +1899,16 @@ void add_shot(float shot_x[], float shot_y[], float shot_vx[], float shot_vy[],
 	}
 }
 
-void add_aimed_shot(float shot_x[], float shot_y[], float shot_vx[], float shot_vy[],
-	int shot_kind[], bool shot_active[], int max_shots, float x, float y,
-	float target_x, float target_y, float speed, int kind)
-{
-	float dx = target_x - x;
-	float dy = target_y - y;
-	float length = sqrt(dx * dx + dy * dy);
-	if (length < 1)
-		length = 1;
-	add_shot(shot_x, shot_y, shot_vx, shot_vy, shot_kind, shot_active,
-		max_shots, x, y, speed * dx / length, speed * dy / length, kind);
-}
-
 void enemy_fire(int current_screen, float player_x, float player_y, int player_width,
 	int player_height, int en_type[], int en_screen[], float en_x[], float en_y[],
 	float en_vx[], float en_vy[], bool en_alive[], bool en_ground[],
-	int en_timer[], int en_attack_timer[], int max_enemies, float shot_x[],
+	int en_timer[], int max_enemies, float shot_x[],
 	float shot_y[], float shot_vx[], float shot_vy[], int shot_kind[],
 	bool shot_active[], int max_shots)
 {
+	(void)player_y;
+	(void)player_width;
+	(void)player_height;
 	for (int i = 0; i < max_enemies; i += 1)
 	{
 		if (!en_alive[i] || en_screen[i] != current_screen)
@@ -2094,45 +1933,17 @@ void enemy_fire(int current_screen, float player_x, float player_y, int player_w
 			{
 				float x = (dir < 0) ? (en_x[i] - 28) : (en_x[i] + enemy_width(en_type[i]));
 				float y = en_y[i] + enemy_height(en_type[i]) / 2 - 14;
-				add_aimed_shot(shot_x, shot_y, shot_vx, shot_vy, shot_kind,
-					shot_active, max_shots, x, y, player_x + player_width / 2,
-					player_y + player_height / 2, 6, 2);
+				add_shot(shot_x, shot_y, shot_vx, shot_vy, shot_kind,
+					shot_active, max_shots, x, y, 6 * dir, 0, 2);
 				en_timer[i] = 75;
-			}
-		}
-		else if (en_type[i] == 14)
-		{
-			en_attack_timer[i] -= 1;
-			if (en_attack_timer[i] <= 0)
-			{
-				float x = (dir < 0) ? (en_x[i] - 28) : (en_x[i] + enemy_width(14));
-				float y = en_y[i] + enemy_height(14) / 2 - 14;
-				add_aimed_shot(shot_x, shot_y, shot_vx, shot_vy, shot_kind,
-					shot_active, max_shots, x, y, player_x + player_width / 2,
-					player_y + player_height / 2, 5, 2);
-				en_attack_timer[i] = 420;
-			}
-		}
-		else if (en_type[i] == 13)
-		{
-			en_attack_timer[i] -= 1;
-			if (en_attack_timer[i] <= 0)
-			{
-				float x = (dir < 0) ? (en_x[i] - 16) : (en_x[i] + enemy_width(13));
-				float y = en_y[i] + enemy_height(13) / 2;
-				add_aimed_shot(shot_x, shot_y, shot_vx, shot_vy, shot_kind,
-					shot_active, max_shots, x, y, player_x + player_width / 2,
-					player_y + player_height / 2, 7, 1);
-				en_attack_timer[i] = 150;
 			}
 		}
 		else if (en_type[i] == 11 && en_timer[i] == -1 && en_vy[i] >= -0.8f)
 		{
 			float x = (dir < 0) ? (en_x[i] - 24) : (en_x[i] + enemy_width(11));
 			float y = en_y[i] + 24;
-			add_aimed_shot(shot_x, shot_y, shot_vx, shot_vy, shot_kind,
-				shot_active, max_shots, x, y, player_x + player_width / 2,
-				player_y + player_height / 2, 7, 0);
+			add_shot(shot_x, shot_y, shot_vx, shot_vy, shot_kind,
+				shot_active, max_shots, x, y, 7 * dir, 0, 0);
 			en_timer[i] = -2;
 		}
 		else if (en_type[i] == 6 && !en_ground[i] && en_vx[i] == 0 && en_vy[i] >= 0)
@@ -2639,38 +2450,6 @@ void draw_centered_small_text(RenderWindow& window, Sprite& hud, const char text
 	}
 }
 
-void draw_levelx_objectives(RenderWindow& window, Sprite& hud, int screen_width,
-	const long long kill_times[5][4], const int kill_goals[5], long long current_frame,
-	bool boss_stage, bool boss_defeated)
-{
-	char status[128] = "";
-	if (boss_defeated)
-		append_text(status, "BOSS CLEARED - REACH EXIT");
-	else if (boss_stage)
-		append_text(status, "BOSS STAGE - DEFEAT TANK");
-	else
-	{
-		const char* labels[5] = { "BRUTE ", "JACK ", "RAT ", "ORB ", "LEAPER " };
-		append_text(status, "SURGE ");
-		for (int group = 0; group < 5; group += 1)
-		{
-			int recent = 0;
-			for (int k = 0; k < kill_goals[group]; k += 1)
-			{
-				long long age = current_frame - kill_times[group][k];
-				if (kill_times[group][k] >= 0 && age >= 0 && age <= 7200)
-					recent += 1;
-			}
-			append_text(status, labels[group]);
-			append_number(status, recent);
-			append_text(status, "-");
-			append_number(status, kill_goals[group]);
-			append_text(status, " ");
-		}
-	}
-	draw_centered_small_text(window, hud, status, 16, screen_width);
-}
-
 void draw_cheat_message(RenderWindow& window, Sprite& hud, int screen_width, int message)
 {
 	const char* text = "";
@@ -2904,8 +2683,6 @@ int main()
 	bool used_double = false;
 	bool jump_prev = false;
 	bool swinging = false;
-	float jump_energy = 100;
-	float jump_cost = 0;
 	float swing_anchor_x = 0;
 	float swing_base_y = 0;
 	float swing_len = 0;
@@ -2958,14 +2735,12 @@ int main()
 	int time_frames = 0;
 	int level_frames = 0;
 
-	const int max_enemies = 40;
+	const int max_enemies = 45;
 	int en_type[max_enemies];
 	int en_screen[max_enemies];
 	int en_dir[max_enemies];
 	int en_health[max_enemies];
 	int en_timer[max_enemies];
-	int en_attack_timer[max_enemies];
-	int en_wait[max_enemies];
 	float en_x[max_enemies];
 	float en_y[max_enemies];
 	float en_vx[max_enemies];
@@ -2974,19 +2749,9 @@ int main()
 	bool en_ground[max_enemies];
 	bool was_alive[max_enemies];
 	bool whip_hit[max_enemies] = { false };
-	int en_total = 0;
 	int defeated = 0;
-	const int levelx_kill_goals[5] = { 2, 3, 3, 4, 2 };
-	long long levelx_kill_times[5][4];
-	int levelx_kill_cursor[5] = { 0, 0, 0, 0, 0 };
-	for (int group = 0; group < 5; group += 1)
-		for (int k = 0; k < 4; k += 1)
-			levelx_kill_times[group][k] = -1000000;
+	bool boss_ready = false;
 	long long levelx_elapsed_frames = 0;
-	int levelx_wave_timer = 0;
-	int levelx_wave_cycle = 0;
-	bool levelx_boss_stage = false;
-	bool levelx_boss_defeated = false;
 	int waterfall_still_frames = 0;
 	bool waterfall_forced_duck = false;
 
@@ -3038,7 +2803,7 @@ int main()
 		"Data/leopard.png", "Data/shooter.png", "Data/tribal.png", "Data/fish.png",
 		"Data/phase2_tank.png", "Data/phase2_boss.png", "Data/phase2_skeleton.png", "Data/phase2_minion.png",
 		"Data/phase2_brute.png", "Data/phase2_jack.png", "Data/phase2_rat.png",
-		"Data/phase2_orb_boss.png", "Data/phase2_leaper.png"
+		"", ""
 	};
 	const char* pickup_file[5] = {
 		"Data/pickup_ammo.png", "Data/pickup_health.png", "Data/pickup_boost.png",
@@ -3046,7 +2811,7 @@ int main()
 	};
 	const char* shot_file[3] = { "Data/bolt.png", "Data/fireball.png", "Data/phase2_orb.png" };
 
-	for (int i = 0; i < 16; i += 1)
+	for (int i = 0; i < 14; i += 1)
 	{
 		if (!enemyTexture[i].loadFromFile(enemy_file[i]))
 		{
@@ -3055,7 +2820,6 @@ int main()
 		}
 		enemySprite[i].setTexture(enemyTexture[i]);
 	}
-	enemySprite[15].setTextureRect(IntRect(0, 0, enemy_width(15), enemy_height(15)));
 	for (int i = 0; i < 5; i += 1)
 	{
 		if (!pickupTexture[i].loadFromFile(pickup_file[i]))
@@ -3281,10 +3045,6 @@ int main()
 			if (lives < 0)
 				lives = 0;
 			draw_hud(window, hud, hudBack, screen_x, screen_y, weapon, magnum_ammo, grenade_ammo, health, max_health, time_left, lives, defeated, score, level);
-			if (level == 4)
-				draw_levelx_objectives(window, hud, screen_x, levelx_kill_times,
-					levelx_kill_goals, levelx_elapsed_frames, levelx_boss_stage,
-					levelx_boss_defeated);
 			if (cheat_message_timer > 0)
 				draw_cheat_message(window, hud, screen_x, cheat_message_kind);
 			draw_pause_screen(window, hud, screen_x);
@@ -3334,6 +3094,7 @@ int main()
 				total_screens = 4;
 
 			current_screen = 0;
+			boss_ready = false;
 			init_level_tile_states(crumble_screens, vine_screens, total_screens,
 				height, width);
 			if (level == 4)
@@ -3344,19 +3105,7 @@ int main()
 				waterfall_still_frames = 0;
 				waterfall_forced_duck = false;
 				if (!respawn)
-				{
 					levelx_elapsed_frames = 0;
-					levelx_wave_timer = 0;
-					levelx_wave_cycle = 0;
-					levelx_boss_stage = false;
-					levelx_boss_defeated = false;
-					for (int group = 0; group < 5; group += 1)
-					{
-						levelx_kill_cursor[group] = 0;
-						for (int k = 0; k < 4; k += 1)
-							levelx_kill_times[group][k] = -1000000;
-					}
-				}
 			}
 			bgSprite.setTexture(bgTexture[level]);
 			if (level == 4)
@@ -3369,20 +3118,15 @@ int main()
 				bgSprite.setScale(1, 1);
 			}
 
-			en_total = spawn_enemies(level, en_type, en_screen, en_x, en_y, en_vx, en_vy,
-				en_dir, en_health, en_alive, en_ground, en_timer, en_attack_timer,
-				en_wait, seed, max_enemies, total_screens, screen_x, temp_lvl,
+			spawn_enemies(level, en_type, en_screen, en_x, en_y, en_vx, en_vy,
+				en_dir, en_health, en_alive, en_ground, en_timer,
+				seed, max_enemies, total_screens, screen_x, temp_lvl,
 				height, width, cell_size);
 			for (int i = 0; i < max_enemies; i += 1)
 			{
 				was_alive[i] = en_alive[i];
 				whip_hit[i] = false;
 			}
-			if (level == 4 && levelx_boss_stage && !levelx_boss_defeated)
-				spawn_levelx_enemy(7, 3, 14, 9, en_type, en_screen, en_x, en_y,
-					en_vx, en_vy, en_dir, en_health, en_alive, en_ground, en_timer,
-					en_attack_timer, was_alive, max_enemies, temp_lvl, height,
-					width, cell_size, seed);
 			defeated = 0;
 
 			clear_shots(shot_active, max_shots);
@@ -3405,8 +3149,6 @@ int main()
 			whip_timer = 0;
 			double_jump_on = false;
 			used_double = false;
-			jump_energy = 100;
-			jump_cost = 0;
 
 			player_x = 100;
 			safe_x = 100;
@@ -3449,30 +3191,7 @@ int main()
 		if (level == 4)
 		{
 			levelx_elapsed_frames += 1;
-			levelx_wave_timer += 1;
 			update_levelx_electric_barrier(lvl, levelx_elapsed_frames, height, width);
-			if (levelx_wave_timer >= 600 && !levelx_boss_defeated)
-			{
-				levelx_wave_timer = 0;
-				levelx_wave_cycle += 1;
-				spawn_levelx_wave(levelx_wave_cycle, en_type, en_screen, en_x, en_y,
-					en_vx, en_vy, en_dir, en_health, en_alive, en_ground, en_timer,
-					en_attack_timer, was_alive, max_enemies, temp_lvl,
-					height, width, cell_size, seed);
-			}
-		}
-
-		for (int i = 0; i < en_total; i += 1)
-		{
-			if (en_wait[i] > 0)
-			{
-				en_wait[i] -= 1;
-				if (en_wait[i] == 0)
-				{
-					en_alive[i] = true;
-					was_alive[i] = true;
-				}
-			}
 		}
 
 		float old_x = player_x;
@@ -3502,19 +3221,11 @@ int main()
 		bool jump_now = Keyboard::isKeyPressed(Keyboard::Space);
 		if (onGround || climbing || swinging)
 			used_double = false;
-		if (jump_energy < 100)
-			jump_energy += 0.4;
-		if (jump_cost > 0)
-			jump_cost -= 0.05;
 		if (jump_now && !jump_prev && !was_ground && !onGround && !climbing && !swinging
-			&& double_jump_on && !used_double && jump_energy >= jump_cost)
+			&& double_jump_on && !used_double)
 		{
 			velocityY = jump_speed;
 			used_double = true;
-			jump_energy -= jump_cost;
-			jump_cost += 20;
-			if (jump_cost > 100)
-				jump_cost = 100;
 		}
 		jump_prev = jump_now;
 
@@ -3575,7 +3286,7 @@ int main()
 				int spawn_col = (trap_col < width - 2) ? trap_col + 1 : trap_col - 1;
 				spawn_levelx_enemy(11, current_screen, spawn_col, trap_row,
 					en_type, en_screen, en_x, en_y, en_vx, en_vy, en_dir, en_health,
-					en_alive, en_ground, en_timer, en_attack_timer, was_alive,
+					en_alive, en_ground, en_timer, was_alive,
 					max_enemies, temp_lvl, height, width, cell_size, seed);
 			}
 		}
@@ -3687,7 +3398,7 @@ int main()
 				update_helper(current_screen, player_x, player_y, player_width, player_height, en_type, en_screen, en_x, en_y, en_health, en_alive, max_enemies, helper_timer, score);
 			enemy_fire(current_screen, player_x, player_y, player_width, player_height,
 				en_type, en_screen, en_x, en_y, en_vx, en_vy, en_alive, en_ground,
-				en_timer, en_attack_timer, max_enemies, shot_x, shot_y, shot_vx,
+				en_timer, max_enemies, shot_x, shot_y, shot_vx,
 				shot_vy, shot_kind, shot_active, max_shots);
 			update_enemy_shots(lvl, shot_x, shot_y, shot_vx, shot_vy, shot_kind,
 				shot_active, max_shots, screen_x, height, width, cell_size);
@@ -3719,34 +3430,17 @@ int main()
 			if (was_alive[i] && !en_alive[i] && en_health[i] <= 0)
 			{
 				defeated += 1;
-				if (level == 4)
-				{
-					int group = levelx_kill_group(en_type[i]);
-					if (group >= 0)
-					{
-						int slot = levelx_kill_cursor[group] % levelx_kill_goals[group];
-						levelx_kill_times[group][slot] = levelx_elapsed_frames;
-						levelx_kill_cursor[group] += 1;
-					}
-					if (en_type[i] == 7)
-						levelx_boss_defeated = true;
-				}
 			}
 			was_alive[i] = en_alive[i];
 		}
 
-		if (level == 4 && !levelx_boss_stage && !levelx_boss_defeated)
+		if (level == 4 && !boss_ready && defeated >= 5 && current_screen == total_screens - 1)
 		{
-			if (levelx_kill_requirements_met(levelx_kill_times,
-				levelx_kill_goals, levelx_elapsed_frames))
-			{
-				int boss_slot = spawn_levelx_enemy(7, 3, 14, 9, en_type, en_screen,
-					en_x, en_y, en_vx, en_vy, en_dir, en_health, en_alive, en_ground,
-					en_timer, en_attack_timer, was_alive, max_enemies,
-					temp_lvl, height, width, cell_size, seed);
-				if (boss_slot >= 0)
-					levelx_boss_stage = true;
-			}
+			boss_ready = true;
+			spawn_levelx_enemy(7, total_screens - 1, 14, 9, en_type, en_screen,
+				en_x, en_y, en_vx, en_vy, en_dir, en_health, en_alive, en_ground,
+				en_timer, was_alive, max_enemies,
+				temp_lvl, height, width, cell_size, seed);
 		}
 
 		if (hurt_timer > 0)
@@ -3838,13 +3532,16 @@ int main()
 			}
 		}
 
-		bool exit_unlocked = (level != 4) || levelx_boss_defeated;
+		bool exit_unlocked = true;
 		if (level == 4)
 		{
 			for (int i = 0; i < max_enemies; i += 1)
 			{
-				if (en_alive[i] && en_type[i] >= 7 && en_type[i] <= 9)
+				if (en_alive[i] && en_type[i] >= 7 && en_type[i] <= 9 && en_health[i] > 0)
+				{
 					exit_unlocked = false;
+					break;
+				}
 			}
 		}
 		if (game_state == 0 && !respawn && exit_unlocked
@@ -3914,8 +3611,8 @@ int main()
 		if (helper_enemy)
 			draw_helper(window, enemySprite[2], player_x, player_y, player_width, facingRight);
 
-		if (whip_timer > 0)
-		{
+		if (whip_timer > 0){
+
 			int whip_frame = 3;
 			if (whip_timer > 8)
 				whip_frame = 0;
@@ -3937,9 +3634,11 @@ int main()
 			lives = 0;
 		draw_hud(window, hud, hudBack, screen_x, screen_y, weapon, magnum_ammo, grenade_ammo, health, max_health, time_left, lives, defeated, score, level);
 		if (level == 4)
-			draw_levelx_objectives(window, hud, screen_x, levelx_kill_times,
-				levelx_kill_goals, levelx_elapsed_frames, levelx_boss_stage,
-				levelx_boss_defeated);
+		{
+			draw_centered_small_text(window, hud,
+				boss_ready ? "BOSS READY - DEFEAT BOSS" : "DEFEAT 5 ENEMIES ON FINAL SCREEN",
+				16, screen_x);
+		}
 		if (level == 0)
 			draw_tutorial_hint(window, hud, screen_x, current_screen, player_x);
 		if (cheat_message_timer > 0)
@@ -3951,17 +3650,16 @@ int main()
 	}
 
 	lvlMusic.stop();
-	for (int i = 0; i < height; i += 1)
-	{
+	for(int i = 0; i < height; i++){
 		delete[] lvl[i];
 		delete[] temp_lvl[i];
-		delete[] crumble[i];
-		delete[] vine[i];
+		delete[] crumble[i];              
+		delete[] vine[i];  
 	}
 	delete[] lvl;
 	delete[] temp_lvl;
 	delete[] crumble;
 	delete[] vine;
 
-	return 0;
+return 0;
 }
