@@ -3473,13 +3473,13 @@ int main()
 					float push = (player_x + player_width / 2 < en_x[who] + enemy_width(1) / 2) ? -90 : 90;
 					for (int k = 0; k < 9; k += 1)
 						player_move_x(lvl, player_x, player_y, push / 9, screen_x, cell_size, height, width, player_height, player_width);
+					
 					velocityY = -6;
 					climbing = false;
 					swinging = false;
 				}
 			}
 		}
-
 		update_pickups(current_screen, player_x, player_y, player_width, player_height, pk_kind, pk_screen, pk_x, pk_y, pk_active, pk_timer, max_pickups, magnum_ammo, grenade_ammo, health, max_health, extra_hp, boost_timer, slow_timer, double_jump_on, shield_timer);
 
 		regen_wait -= 1;
