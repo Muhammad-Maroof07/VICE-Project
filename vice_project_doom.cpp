@@ -9,19 +9,19 @@
 using namespace sf;
 using namespace std;
 
-/*level map loading and tile drawing
-  Solid tiles: '#' 'G' 'V' 'C' 'S' 'B' 'M' 'R'
-  Special tiles: 'H' ladder, 'Y' breakable vine, 'Z' swing vine,
-                 'P' pillar, 'W' water, 'F' waterfall, 'E' exit */
+// level map loading and tile drawing
+// Solid tiles: '#' 'G' 'V' 'C' 'S' 'B' 'M' 'R'
+// Special tiles: 'H' ladder, 'Y' breakable vine, 'Z' swing vine,
+//                'P' pillar, 'W' water, 'F' waterfall, 'E' exit
 
-//function to set a horizontal row of tiles
+// helper to set a horizontal row of tiles
 void place_row(char lvl[][18], int row, int c1, int c2, char ch)
 {
 	for (int j = c1; j <= c2; j += 1)
 		lvl[row][j] = ch;
 }
 
-//function to set a vertical column of tiles
+// helper to set a vertical column of tiles
 void place_col(char lvl[][18], int r1, int r2, int col, char ch)
 {
 	for (int i = r1; i <= r2; i += 1)
@@ -1469,7 +1469,7 @@ void enemy_physics(int level, char lvl[][18], int i, float en_x[], float en_y[],
 		en_alive[i] = false;
 }
 
-//it update enemy movement and AI per screen
+// update enemy movement and AI per screen
 void update_enemies(int level, char lvl[][18], int current_screen, float player_x,
 	float player_y,
 	int Pwidth, int Pheight, int en_type[], int en_screen[], float en_x[], float en_y[],
@@ -1721,7 +1721,7 @@ void update_enemies(int level, char lvl[][18], int current_screen, float player_
 	}
 }
 
-//function to apply damage and handle boss phase transitions
+// apply damage and handle boss phase transitions
 void apply_damage(int i, int damage, int en_type[], int en_health[], bool en_alive[], float en_x[], float en_y[], int& score)
 {
 	int type = en_type[i];
@@ -1758,6 +1758,7 @@ void update_helper(int current_screen, float player_x, float player_y, int Pwidt
 		helper_timer--;
 		return;
 	}
+
 	int target = -1;
 	float nearest = 10000;
 	float player_center_x = player_x + Pwidth / 2;
@@ -2006,9 +2007,9 @@ void draw_enemy_shots(RenderWindow& window, Sprite shotSprite[], float shot_x[],
 	}
 }
 
-//weapons: 1 = whip, 2 = magnum, 3 = grenade
+// weapons: 1 = whip, 2 = magnum, 3 = grenade
 
-//switch active weapon with number keys 1-3
+// switch active weapon with number keys 1-3
 void switch_weapon(int& weapon)
 {
 	if (Keyboard::isKeyPressed(Keyboard::Num1))
@@ -2019,7 +2020,7 @@ void switch_weapon(int& weapon)
 		weapon = 3;
 }
 
-//fire whip, magnum bullet, or grenade
+// fire whip, magnum bullet, or grenade
 void fire_weapon(int weapon, bool& prev_fire, int& magnum_ammo, int& grenade_ammo, int& whip_timer, float bullet_x[], float bullet_y[], float bullet_dir[], bool bullet_active[], bool bullet_reflected[], int max_bullets, float grenade_x[], float grenade_y[], float grenade_vx[], float grenade_vy[], bool grenade_active[], int max_grenades, float player_x, float player_y, bool facingRight, int Pwidth, int Pheight)
 {
 	bool fire = Keyboard::isKeyPressed(Keyboard::X);
@@ -2132,7 +2133,7 @@ void draw_projectiles(RenderWindow& window, Sprite& bulletSprite, Sprite& grenad
 	}
 }
 
-//function for pickups, exit, damage, and screens
+// pickups, exit, damage, and screens
 
 void add_pickup(int pk_kind[], int pk_screen[], float pk_x[], float pk_y[], bool pk_active[], int pk_timer[], int max_pickups, int kind, int screen, float x, float y, int timer)
 {
@@ -2201,7 +2202,7 @@ bool find_standable_spot(char lvl[][18], long long& seed, int height, int width,
 	return false;
 }
 
-//it update pickups and apply pickup effects
+// update pickups and apply pickup effects
 void update_pickups(int current_screen, float player_x, float player_y, int Pwidth, int Pheight, int pk_kind[], int pk_screen[], float pk_x[], float pk_y[], bool pk_active[], int pk_timer[], int max_pickups, int& magnum_ammo, int& grenade_ammo, int& health, int max_health, int& extra_hp, int& boost_timer, int& slow_timer, bool& double_jump_on, int& shield_timer)
 {
 	for (int i = 0; i < max_pickups; i += 1)
@@ -2276,7 +2277,7 @@ void draw_pickups(RenderWindow& window, Sprite pickupSprite[], int current_scree
 	}
 }
 
-//check if player reached exit tile
+// check if player reached exit tile
 bool touching_exit(char lvl[][18], float player_x, float player_y, int Pwidth, int Pheight, int height, int width, int cell_size)
 {
 	for (int r = 0; r < height; r += 1)
@@ -2315,7 +2316,7 @@ bool check_screen_change(float& player_x, int& current_screen, int total_screens
 	return false;
 }
 
-//hud and player rendering
+// hud and player rendering
 
 void draw_hud_piece(RenderWindow& window, Sprite& hud, int tx, int ty, int tw, int th, int x, int y, float hud_x, float hud_y, float scale = 4)
 {
@@ -2325,7 +2326,7 @@ void draw_hud_piece(RenderWindow& window, Sprite& hud, int tx, int ty, int tw, i
 	window.draw(hud);
 }
 
-//map HUD character to texture sheet coordinates
+// map HUD character to texture sheet coordinates
 void hud_char_rect(char c, int& tx, int& ty)
 {
 	tx = -1;
@@ -2633,7 +2634,8 @@ void draw_player(RenderWindow& window, Sprite& sheet, float player_x, float play
 }
 
 // allocate dynamic memory only when entering Level X
-void alloc_levelx_memory(char**& lx_lvl, int*& lx_en_hp, int height, int width, int max_enemies)
+void alloc_levelx_memory(char**& lx_lvl, int*& lx_en_hp, int*& lx_shot_life,
+	int height, int width, int max_enemies, int max_shots)
 {
 	if (lx_lvl == nullptr)
 	{
@@ -2651,10 +2653,56 @@ void alloc_levelx_memory(char**& lx_lvl, int*& lx_en_hp, int height, int width, 
 		for (int i = 0; i < max_enemies; i += 1)
 			lx_en_hp[i] = 0;
 	}
+	if (lx_shot_life == nullptr)
+	{
+		lx_shot_life = new int[max_shots];
+		for (int i = 0; i < max_shots; i += 1)
+			lx_shot_life[i] = 0;
+	}
 }
 
-// free Level X dynamic memory cleanly
-void free_levelx_memory(char**& lx_lvl, int*& lx_en_hp, int height)
+// sync dynamic Level X grid, enemy HP, and shot lifetimes with active game state
+void sync_levelx_arrays(bool to_dynamic, char** lx_lvl, int* lx_en_hp, int* lx_shot_life,
+	char lvl[][18], int en_health[], bool en_alive[], bool shot_active[],
+	int height, int width, int max_enemies, int max_shots)
+{
+	if (lx_lvl == nullptr || lx_en_hp == nullptr || lx_shot_life == nullptr)
+		return;
+
+	if (to_dynamic)
+	{
+		for (int r = 0; r < height; r += 1)
+			for (int c = 0; c < width; c += 1)
+				lx_lvl[r][c] = lvl[r][c];
+
+		for (int i = 0; i < max_enemies; i += 1)
+			lx_en_hp[i] = en_alive[i] ? en_health[i] : 0;
+
+		for (int i = 0; i < max_shots; i += 1)
+			lx_shot_life[i] = shot_active[i] ? 1 : 0;
+	}
+	else
+	{
+		for (int r = 0; r < height; r += 1)
+			for (int c = 0; c < width; c += 1)
+				lvl[r][c] = lx_lvl[r][c];
+
+		for (int i = 0; i < max_enemies; i += 1)
+		{
+			if (en_alive[i] && lx_en_hp[i] >= 0)
+				en_health[i] = lx_en_hp[i];
+		}
+
+		for (int i = 0; i < max_shots; i += 1)
+		{
+			if (lx_shot_life[i] == 0)
+				shot_active[i] = false;
+		}
+	}
+}
+
+// free Level X dynamic memory cleanly and reset pointers to nullptr
+void free_levelx_memory(char**& lx_lvl, int*& lx_en_hp, int*& lx_shot_life, int height)
 {
 	if (lx_lvl != nullptr)
 	{
@@ -2667,6 +2715,11 @@ void free_levelx_memory(char**& lx_lvl, int*& lx_en_hp, int height)
 	{
 		delete[] lx_en_hp;
 		lx_en_hp = nullptr;
+	}
+	if (lx_shot_life != nullptr)
+	{
+		delete[] lx_shot_life;
+		lx_shot_life = nullptr;
 	}
 }
 
@@ -2934,6 +2987,7 @@ int main()
 	int vine_screens[max_screens][14][18];
 	char** lx_lvl = nullptr;
 	int* lx_en_hp = nullptr;
+	int* lx_shot_life = nullptr;
 	init_level_tile_states(crumble_screens, vine_screens, total_screens, height, width);
 	enter_screen(lvl, crumble, vine, crumble_screens, vine_screens,
 		level, current_screen, height, width);
@@ -3250,16 +3304,14 @@ int main()
 				level, current_screen, height, width);
 			if (level == 4)
 			{
-				alloc_levelx_memory(lx_lvl, lx_en_hp, height, width, max_enemies);
-				for (int r = 0; r < height; r += 1)
-					for (int c = 0; c < width; c += 1)
-						lx_lvl[r][c] = lvl[r][c];
-				for (int i = 0; i < max_enemies; i += 1)
-					lx_en_hp[i] = en_alive[i] ? en_health[i] : 0;
+				alloc_levelx_memory(lx_lvl, lx_en_hp, lx_shot_life, height, width, max_enemies, max_shots);
+				sync_levelx_arrays(true, lx_lvl, lx_en_hp, lx_shot_life,
+					lvl, en_health, en_alive, shot_active,
+					height, width, max_enemies, max_shots);
 			}
 			else
 			{
-				free_levelx_memory(lx_lvl, lx_en_hp, height);
+				free_levelx_memory(lx_lvl, lx_en_hp, lx_shot_life, height);
 			}
 		}
 
@@ -3273,17 +3325,9 @@ int main()
 		{
 			levelx_elapsed_frames++;
 			update_levelx_electric_barrier(lvl, levelx_elapsed_frames, height, width);
-			if (lx_lvl != nullptr)
-			{
-				for (int r = 0; r < height; r += 1)
-					for (int c = 0; c < width; c += 1)
-						lx_lvl[r][c] = lvl[r][c];
-			}
-			if (lx_en_hp != nullptr)
-			{
-				for (int i = 0; i < max_enemies; i += 1)
-					lx_en_hp[i] = en_alive[i] ? en_health[i] : 0;
-			}
+			sync_levelx_arrays(true, lx_lvl, lx_en_hp, lx_shot_life,
+				lvl, en_health, en_alive, shot_active,
+				height, width, max_enemies, max_shots);
 		}
 
 		float old_x = player_x;
@@ -3686,6 +3730,10 @@ int main()
 			enter_screen(lvl, crumble, vine, crumble_screens, vine_screens,
 				level, current_screen, height, width);
 			clear_shots(shot_active, max_shots);
+			if (level == 4)
+				sync_levelx_arrays(true, lx_lvl, lx_en_hp, lx_shot_life,
+					lvl, en_health, en_alive, shot_active,
+					height, width, max_enemies, max_shots);
 		}
 
 		window.clear();
@@ -3740,8 +3788,9 @@ int main()
 		}
 		window.display();
 	}
+
 	lvlMusic.stop();
-	free_levelx_memory(lx_lvl, lx_en_hp, height);
-    
+	free_levelx_memory(lx_lvl, lx_en_hp, lx_shot_life, height);
+
 return 0;
 }
