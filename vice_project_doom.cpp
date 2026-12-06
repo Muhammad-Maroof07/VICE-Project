@@ -14,19 +14,19 @@ using namespace std;
 // Special tiles: 'H' ladder, 'Y' breakable vine, 'Z' swing vine,
 //                'P' pillar, 'W' water, 'F' waterfall, 'E' exit
 
-void place_row(char** lvl, int row, int c1, int c2, char ch)
+void place_row(char lvl[][18], int row, int c1, int c2, char ch)
 {
 	for (int j = c1; j <= c2; j += 1)
 		lvl[row][j] = ch;
 }
 
-void place_col(char** lvl, int r1, int r2, int col, char ch)
+void place_col(char lvl[][18], int r1, int r2, int col, char ch)
 {
 	for (int i = r1; i <= r2; i += 1)
 		lvl[i][col] = ch;
 }
 
-void load_screen(char** lvl, int level, int screen, int height, int width)
+void load_screen(char lvl[][18], int level, int screen, int height, int width)
 {
 	for (int i = 0; i < height; i += 1)
 		for (int j = 0; j < width; j += 1)
@@ -233,7 +233,7 @@ void load_screen(char** lvl, int level, int screen, int height, int width)
 	}
 }
 
-void apply_tile_states(char** lvl, int** crumble_grid, int** vine_grid, int height, int width)
+void apply_tile_states(char lvl[][18], int crumble_grid[][18], int vine_grid[][18], int height, int width)
 {
 	for (int row = 0; row < height; row += 1)
 	{
@@ -259,7 +259,7 @@ void init_level_tile_states(int crumble_screens[][14][18],
 			}
 }
 void bind_screen_tile_states(int crumble_screens[][14][18],
-	int vine_screens[][14][18], int** crumble, int** vine, int screen,
+	int vine_screens[][14][18], int crumble[][18], int vine[][18], int screen,
 	int height, int width)
 {
 	for (int row = 0; row < height; row += 1)
@@ -271,7 +271,7 @@ void bind_screen_tile_states(int crumble_screens[][14][18],
 }
 
 void save_screen_tile_states(int crumble_screens[][14][18],
-	int vine_screens[][14][18], int** crumble, int** vine, int screen,
+	int vine_screens[][14][18], int crumble[][18], int vine[][18], int screen,
 	int height, int width)
 {
 	for (int row = 0; row < height; row += 1)
@@ -282,7 +282,7 @@ void save_screen_tile_states(int crumble_screens[][14][18],
 		}
 }
 
-void enter_screen(char** lvl, int** crumble, int** vine,
+void enter_screen(char lvl[][18], int crumble[][18], int vine[][18],
 	int crumble_screens[][14][18], int vine_screens[][14][18],
 	int level, int screen, int height, int width)
 {
@@ -311,7 +311,7 @@ int tile_number(char c)
 	return -1;
 }
 
-void display_level(RenderWindow& window, char** lvl, Sprite& bgSprite, Sprite tileSprite[], int height, int width, int cell_size, int level)
+void display_level(RenderWindow& window, char lvl[][18], Sprite& bgSprite, Sprite tileSprite[], int height, int width, int cell_size, int level)
 {
 	window.draw(bgSprite);
 	for (int i = 0; i < height; i += 1)
@@ -333,7 +333,7 @@ void display_level(RenderWindow& window, char** lvl, Sprite& bgSprite, Sprite ti
 	}
 }
 
-void draw_levelx_barrier(RenderWindow& window, char** lvl, int height, int width,
+void draw_levelx_barrier(RenderWindow& window, char lvl[][18], int height, int width,
 	int cell_size, int anim_counter)
 {
 	for (int row = 0; row < height; row += 1)
@@ -364,7 +364,7 @@ void draw_levelx_barrier(RenderWindow& window, char** lvl, int height, int width
 
 // COLLISION AND STRING/RNG UTILITIES
 
-bool is_solid(char** lvl, float x, float y, int height, int width, int cell_size)
+bool is_solid(char lvl[][18], float x, float y, int height, int width, int cell_size)
 {
 	if (x < 0 || x >= width * cell_size || y >= height * cell_size)
 		return true;
@@ -373,7 +373,7 @@ bool is_solid(char** lvl, float x, float y, int height, int width, int cell_size
 	return is_solid_char(lvl[(int)y / cell_size][(int)x / cell_size]);
 }
 
-bool is_ladder(char** lvl, float x, float y, int height, int width, int cell_size)
+bool is_ladder(char lvl[][18], float x, float y, int height, int width, int cell_size)
 {
 	if (x < 0 || x >= width * cell_size || y < 0 || y >= height * cell_size)
 		return false;
@@ -381,7 +381,7 @@ bool is_ladder(char** lvl, float x, float y, int height, int width, int cell_siz
 	return c == 'H' || c == 'Y';
 }
 
-bool is_floor(char** lvl, float x, float y, int height, int width, int cell_size)
+bool is_floor(char lvl[][18], float x, float y, int height, int width, int cell_size)
 {
 	if (is_solid(lvl, x, y, height, width, cell_size))
 		return true;
@@ -550,7 +550,7 @@ void update_leaderboard(const char name[], int score)
 // PLAYER MOVEMENT, GRAVITY, CRUMBLING GIRDERS & VINES
 // ---------------------------------------------------------------
 
-void player_move_x(char** lvl, float& player_x, float player_y, float dx, int screen_width, int cell_size, int height, int width, int Pheight, int Pwidth)
+void player_move_x(char lvl[][18], float& player_x, float player_y, float dx, int screen_width, int cell_size, int height, int width, int Pheight, int Pwidth)
 {
 	float new_x = player_x + dx;
 	if (new_x < 0)
@@ -574,7 +574,7 @@ void player_move_x(char** lvl, float& player_x, float player_y, float dx, int sc
 	}
 }
 
-void player_input(char** lvl, float& player_x, float& player_y, float& velocityY, bool onGround, bool no_gravity, bool& facingRight, bool& ducking, bool& climbing, int& Pheight, int Pwidth, int stand_height, int duck_height, float speed, float jump_speed, float climb_speed, int screen_width, int cell_size, int height, int width)
+void player_input(char lvl[][18], float& player_x, float& player_y, float& velocityY, bool onGround, bool no_gravity, bool& facingRight, bool& ducking, bool& climbing, int& Pheight, int Pwidth, int stand_height, int duck_height, float speed, float jump_speed, float climb_speed, int screen_width, int cell_size, int height, int width)
 {
 	bool left = Keyboard::isKeyPressed(Keyboard::Left);
 	bool right = Keyboard::isKeyPressed(Keyboard::Right);
@@ -707,7 +707,7 @@ void player_input(char** lvl, float& player_x, float& player_y, float& velocityY
 		velocityY = jump_speed;
 }
 
-void player_gravity(char** lvl, float& velocityY, bool& onGround, float gravity, float terminal_velocity, float& player_x, float& player_y, int cell_size, int height, int width, int Pheight, int Pwidth)
+void player_gravity(char lvl[][18], float& velocityY, bool& onGround, float gravity, float terminal_velocity, float& player_x, float& player_y, int cell_size, int height, int width, int Pheight, int Pwidth)
 {
 	float new_y = player_y + velocityY;
 	float left_x = player_x;
@@ -755,7 +755,7 @@ void player_gravity(char** lvl, float& velocityY, bool& onGround, float gravity,
 		velocityY = terminal_velocity;
 }
 
-void update_crumbling(char** lvl, int** crumble, float player_x, float player_y, int Pheight, int Pwidth, bool onGround, int height, int width, int cell_size)
+void update_crumbling(char lvl[][18], int crumble[][18], float player_x, float player_y, int Pheight, int Pwidth, bool onGround, int height, int width, int cell_size)
 {
 	if (onGround)
 	{
@@ -798,7 +798,7 @@ void update_crumbling(char** lvl, int** crumble, float player_x, float player_y,
 	}
 }
 
-void update_vines(char** lvl, int** vine, float player_x, int Pwidth, float player_y, int Pheight, bool climbing, int height, int width, int cell_size)
+void update_vines(char lvl[][18], int vine[][18], float player_x, int Pwidth, float player_y, int Pheight, bool climbing, int height, int width, int cell_size)
 {
 	if (climbing)
 	{
@@ -831,7 +831,7 @@ void update_vines(char** lvl, int** vine, float player_x, int Pwidth, float play
 	}
 }
 
-void swing_vine(char** lvl, bool& swinging, float& anchor_x, float& base_y, float& vine_len, float& swing_dx, int& swing_frames, float& player_x, float& player_y, float& velocityY, bool& facingRight, bool climbing, int Pwidth, int Pheight, int height, int width, int cell_size)
+void swing_vine(char lvl[][18], bool& swinging, float& anchor_x, float& base_y, float& vine_len, float& swing_dx, int& swing_frames, float& player_x, float& player_y, float& velocityY, bool& facingRight, bool climbing, int Pwidth, int Pheight, int height, int width, int cell_size)
 {
 	bool up = Keyboard::isKeyPressed(Keyboard::Up);
 	bool down = Keyboard::isKeyPressed(Keyboard::Down);
@@ -957,7 +957,7 @@ int enemy_damage(int type)
 	return 10;
 }
 
-void update_levelx_lift(char** lvl, int level, int current_screen, int cell_size,
+void update_levelx_lift(char lvl[][18], int level, int current_screen, int cell_size,
 	int& platform_row, int& platform_direction, int& platform_timer,
 	float& player_x, float& player_y, int player_width, int player_height,
 	int en_type[], int en_screen[], float en_x[], float en_y[], bool en_alive[],
@@ -1001,7 +1001,7 @@ void update_levelx_lift(char** lvl, int level, int current_screen, int cell_size
 		lvl[platform_row][col] = 'D';
 }
 
-int find_ground_row(char** lvl, int col, int height)
+int find_ground_row(char lvl[][18], int col, int height)
 {
 	int candidates[14];
 	int number = 0;
@@ -1022,7 +1022,7 @@ int find_ground_row(char** lvl, int col, int height)
 int spawn_levelx_enemy(int type, int screen, int col, int row_override,
 	int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[],
 	int en_dir[], int en_health[], bool en_alive[], bool en_ground[], int en_timer[],
-	bool was_alive[], int max_enemies, char** temp_lvl,
+	bool was_alive[], int max_enemies, char temp_lvl[][18],
 	int height, int width, int cell_size, long long& seed)
 {
 	int slot = -1;
@@ -1058,7 +1058,7 @@ int spawn_levelx_enemy(int type, int screen, int col, int row_override,
 	return slot;
 }
 
-bool update_levelx_electric_barrier(char** lvl, long long phase_frame, int height, int width)
+bool update_levelx_electric_barrier(char lvl[][18], long long phase_frame, int height, int width)
 {
 	bool active = phase_frame % 210 < 120;
 	for (int row = 0; row < height; row += 1)
@@ -1072,7 +1072,7 @@ bool update_levelx_electric_barrier(char** lvl, long long phase_frame, int heigh
 	return active;
 }
 
-bool player_overlaps_tile(char** lvl, char tile, float x, float y, int player_width,
+bool player_overlaps_tile(char lvl[][18], char tile, float x, float y, int player_width,
 	int player_height, int height, int width, int cell_size)
 {
 	int left = (int)x / cell_size;
@@ -1090,7 +1090,7 @@ bool player_overlaps_tile(char** lvl, char tile, float x, float y, int player_wi
 	return false;
 }
 
-bool player_touching_levelx_barrier(char** lvl, float x, float y, int player_width,
+bool player_touching_levelx_barrier(char lvl[][18], float x, float y, int player_width,
 	int player_height, int height, int width, int cell_size)
 {
 	for (int row = 0; row < height; row += 1)
@@ -1109,7 +1109,7 @@ bool player_touching_levelx_barrier(char** lvl, float x, float y, int player_wid
 	return false;
 }
 
-int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], int en_dir[], int en_health[], bool en_alive[], bool en_ground[], int en_timer[], long long& seed, int max_enemies, int total_screens, int screen_width, char** temp_lvl, int height, int width, int cell_size)
+int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float en_y[], float en_vx[], float en_vy[], int en_dir[], int en_health[], bool en_alive[], bool en_ground[], int en_timer[], long long& seed, int max_enemies, int total_screens, int screen_width, char temp_lvl[][18], int height, int width, int cell_size)
 {
 	int count[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 	if (level == 0)
@@ -1321,7 +1321,7 @@ int spawn_enemies(int level, int en_type[], int en_screen[], float en_x[], float
 
 bool try_move_enemy_screen(int level, int i, float new_x, int en_screen[],
 	float en_x[], float en_y[], int w, int h, int total_screens,
-	int screen_width, char** temp_lvl, int height, int width, int cell_size)
+	int screen_width, char temp_lvl[][18], int height, int width, int cell_size)
 {
 	int next_screen = en_screen[i];
 	float wrapped_x = new_x;
@@ -1352,9 +1352,9 @@ bool try_move_enemy_screen(int level, int i, float new_x, int en_screen[],
 	return true;
 }
 
-int walk_enemy(int level, char** lvl, int i, float en_x[], float en_y[],
+int walk_enemy(int level, char lvl[][18], int i, float en_x[], float en_y[],
 	int en_screen[], int en_dir[], bool en_alive[], int w, int h, float speed,
-	int total_screens, int screen_width, char** temp_lvl, int height, int width,
+	int total_screens, int screen_width, char temp_lvl[][18], int height, int width,
 	int cell_size)
 {
 	bool supported = is_solid(lvl, en_x[i] + 4, en_y[i] + h + 1, height, width, cell_size)
@@ -1387,10 +1387,10 @@ int walk_enemy(int level, char** lvl, int i, float en_x[], float en_y[],
 	return 0;
 }
 
-void enemy_physics(int level, char** lvl, int i, float en_x[], float en_y[],
+void enemy_physics(int level, char lvl[][18], int i, float en_x[], float en_y[],
 	float en_vx[], float en_vy[], int en_screen[], bool en_alive[],
 	bool en_ground[], int w, int h, float gravity, int total_screens,
-	int screen_width, char** temp_lvl, int height, int width, int cell_size)
+	int screen_width, char temp_lvl[][18], int height, int width, int cell_size)
 {
 	if (en_vx[i] != 0)
 	{
@@ -1456,12 +1456,12 @@ void enemy_physics(int level, char** lvl, int i, float en_x[], float en_y[],
 		en_alive[i] = false;
 }
 
-void update_enemies(int level, char** lvl, int current_screen, float player_x,
+void update_enemies(int level, char lvl[][18], int current_screen, float player_x,
 	float player_y,
 	int Pwidth, int Pheight, int en_type[], int en_screen[], float en_x[], float en_y[],
 	float en_vx[], float en_vy[], int en_dir[], bool en_alive[], bool en_ground[],
 	int en_timer[], long long& seed, int max_enemies, float gravity,
-	int total_screens, int screen_width, char** temp_lvl, int height, int width,
+	int total_screens, int screen_width, char temp_lvl[][18], int height, int width,
 	int cell_size)
 {
 	for (int i = 0; i < max_enemies; i += 1)
@@ -1954,7 +1954,7 @@ void enemy_fire(int current_screen, float player_x, float player_y, int player_w
 	}
 }
 
-void update_enemy_shots(char** lvl, float shot_x[], float shot_y[], float shot_vx[],
+void update_enemy_shots(char lvl[][18], float shot_x[], float shot_y[], float shot_vx[],
 	float shot_vy[], int shot_kind[], bool shot_active[], int max_shots,
 	int screen_width, int height, int width, int cell_size)
 {
@@ -2052,7 +2052,7 @@ void fire_weapon(int weapon, bool& prev_fire, int& magnum_ammo, int& grenade_amm
 	prev_fire = fire;
 }
 
-void update_bullets(char** lvl, float bullet_x[], float bullet_y[], float bullet_dir[], bool bullet_active[], bool bullet_reflected[], int max_bullets, float bullet_speed, int screen_width, int height, int width, int cell_size)
+void update_bullets(char lvl[][18], float bullet_x[], float bullet_y[], float bullet_dir[], bool bullet_active[], bool bullet_reflected[], int max_bullets, float bullet_speed, int screen_width, int height, int width, int cell_size)
 {
 	for (int i = 0; i < max_bullets; i += 1)
 	{
@@ -2076,7 +2076,7 @@ void update_bullets(char** lvl, float bullet_x[], float bullet_y[], float bullet
 	}
 }
 
-void update_grenades(char** lvl, float grenade_x[], float grenade_y[], float grenade_vx[], float grenade_vy[], bool grenade_active[], int max_grenades, float gravity, int screen_width, int height, int width, int cell_size, int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], int max_enemies, int& score)
+void update_grenades(char lvl[][18], float grenade_x[], float grenade_y[], float grenade_vx[], float grenade_vy[], bool grenade_active[], int max_grenades, float gravity, int screen_width, int height, int width, int cell_size, int current_screen, int en_type[], int en_screen[], float en_x[], float en_y[], int en_health[], bool en_alive[], int max_enemies, int& score)
 {
 	for (int i = 0; i < max_grenades; i += 1)
 	{
@@ -2174,7 +2174,7 @@ void place_level_pickups(int level, int pk_kind[], int pk_screen[], float pk_x[]
 		add_pickup(pk_kind, pk_screen, pk_x, pk_y, pk_active, pk_timer, max_pickups, k, screens[level][k], cols[level][k] * cell_size + 16, rows[level][k] * cell_size - 32, -1);
 }
 
-bool find_standable_spot(char** lvl, long long& seed, int height, int width, int cell_size, float& x, float& y)
+bool find_standable_spot(char lvl[][18], long long& seed, int height, int width, int cell_size, float& x, float& y)
 {
 	for (int attempt = 0; attempt < 40; attempt += 1)
 	{
@@ -2264,7 +2264,7 @@ void draw_pickups(RenderWindow& window, Sprite pickupSprite[], int current_scree
 	}
 }
 
-bool touching_exit(char** lvl, float player_x, float player_y, int Pwidth, int Pheight, int height, int width, int cell_size)
+bool touching_exit(char lvl[][18], float player_x, float player_y, int Pwidth, int Pheight, int height, int width, int cell_size)
 {
 	for (int r = 0; r < height; r += 1)
 	{
@@ -2590,6 +2590,43 @@ void draw_player(RenderWindow& window, Sprite& sheet, float player_x, float play
 	window.draw(sheet);
 }
 
+// Dynamic memory allocated and freed strictly for Level X (level == 4)
+void alloc_levelx_memory(char**& lx_lvl, int*& lx_en_hp, int height, int width, int max_enemies)
+{
+	if (lx_lvl == nullptr)
+	{
+		lx_lvl = new char* [height];
+		for (int r = 0; r < height; r += 1)
+		{
+			lx_lvl[r] = new char[width];
+			for (int c = 0; c < width; c += 1)
+				lx_lvl[r][c] = ' ';
+		}
+	}
+	if (lx_en_hp == nullptr)
+	{
+		lx_en_hp = new int[max_enemies];
+		for (int i = 0; i < max_enemies; i += 1)
+			lx_en_hp[i] = 0;
+	}
+}
+
+void free_levelx_memory(char**& lx_lvl, int*& lx_en_hp, int height)
+{
+	if (lx_lvl != nullptr)
+	{
+		for (int r = 0; r < height; r += 1)
+			delete[] lx_lvl[r];
+		delete[] lx_lvl;
+		lx_lvl = nullptr;
+	}
+	if (lx_en_hp != nullptr)
+	{
+		delete[] lx_en_hp;
+		lx_en_hp = nullptr;
+	}
+}
+
 int main()
 {
 	const int screen_x = 1136;
@@ -2846,19 +2883,14 @@ int main()
 	bool climb_moving = false;
 	long long seed = time(0);
 
-	char** temp_lvl = new char* [height];
-	char** lvl = new char* [height];
-	int** crumble = new int* [height];
-	int** vine = new int* [height];
+	char temp_lvl[14][18];
+	char lvl[14][18];
+	int crumble[14][18];
+	int vine[14][18];
 	int crumble_screens[max_screens][14][18];
 	int vine_screens[max_screens][14][18];
-	for (int i = 0; i < height; i += 1)
-	{
-		temp_lvl[i] = new char[width];
-		lvl[i] = new char[width];
-		crumble[i] = new int[width];
-		vine[i] = new int[width];
-	}
+	char** lx_lvl = nullptr;
+	int* lx_en_hp = nullptr;
 	init_level_tile_states(crumble_screens, vine_screens, total_screens, height, width);
 	enter_screen(lvl, crumble, vine, crumble_screens, vine_screens,
 		level, current_screen, height, width);
@@ -3173,6 +3205,19 @@ int main()
 			level_frames = 0;
 			enter_screen(lvl, crumble, vine, crumble_screens, vine_screens,
 				level, current_screen, height, width);
+			if (level == 4)
+			{
+				alloc_levelx_memory(lx_lvl, lx_en_hp, height, width, max_enemies);
+				for (int r = 0; r < height; r += 1)
+					for (int c = 0; c < width; c += 1)
+						lx_lvl[r][c] = lvl[r][c];
+				for (int i = 0; i < max_enemies; i += 1)
+					lx_en_hp[i] = en_alive[i] ? en_health[i] : 0;
+			}
+			else
+			{
+				free_levelx_memory(lx_lvl, lx_en_hp, height);
+			}
 		}
 
 		level_frames += 1;
@@ -3185,6 +3230,17 @@ int main()
 		{
 			levelx_elapsed_frames += 1;
 			update_levelx_electric_barrier(lvl, levelx_elapsed_frames, height, width);
+			if (lx_lvl != nullptr)
+			{
+				for (int r = 0; r < height; r += 1)
+					for (int c = 0; c < width; c += 1)
+						lx_lvl[r][c] = lvl[r][c];
+			}
+			if (lx_en_hp != nullptr)
+			{
+				for (int i = 0; i < max_enemies; i += 1)
+					lx_en_hp[i] = en_alive[i] ? en_health[i] : 0;
+			}
 		}
 
 		float old_x = player_x;
@@ -3643,16 +3699,7 @@ int main()
 	}
 
 	lvlMusic.stop();
-	for(int i = 0; i < height; i++){
-		delete[] lvl[i];
-		delete[] temp_lvl[i];
-		delete[] crumble[i];              
-		delete[] vine[i];  
-	}
-	delete[] lvl;
-	delete[] temp_lvl;
-	delete[] crumble;
-	delete[] vine;
+	free_levelx_memory(lx_lvl, lx_en_hp, height);
 
-return 0;
+	return 0;
 }
